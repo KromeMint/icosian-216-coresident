@@ -19,7 +19,7 @@ conventional-arithmetic reference decoders used here only as controls).
 | `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
 | `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
 | `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
-| `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71, 83] MHz** | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
+| `scan15` | 120/120 antipodes, order 1023/1023. **fmax RETRACTED — correctness is banded (M07)** | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
 
 ### In fabric, not yet on the board
 
@@ -59,6 +59,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M07 | `062000Z NOV 26` | [correctness is BANDED, not monotonic](MILESTONES/M07-OPERABLE-BANDS-NOT-AN-FMAX-062000Z.md) — 213.331 MHz canonical while 152 MHz runs away. **Retracts M04's fmax.** | `reports/v02/` |
 | M06 | `061950Z NOV 26` | [how the 100 MHz numbers go wrong](MILESTONES/M06-HOW-THE-NUMBERS-GO-WRONG-061950Z.md) — the normalize cascade fired ZERO times; `s = 1+2×15 = 31` exactly. The radius ran away, not the geometry | `reports/v02/` |
 | M05 | `061945Z NOV 26` | [what the 100 MHz values are](MILESTONES/M05-WHAT-THE-100MHZ-VALUES-ARE-061945Z.md) — deterministic, outside the algebra; readout hypothesis rejected by experiment | `reports/v02/` |
 

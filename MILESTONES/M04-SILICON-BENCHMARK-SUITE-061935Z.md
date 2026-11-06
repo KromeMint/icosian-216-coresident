@@ -1,3 +1,9 @@
+> ⛔⛔ **SUPERSEDED IN PART by [M07](M07-OPERABLE-BANDS-NOT-AN-FMAX-062000Z.md) `062000Z`:**
+> the "measured fmax ∈ (71,83] MHz" in §3 is **RETRACTED**. It assumed the failure is
+> monotonic in frequency. It is not — `RPLL/5 = 213.331 MHz` is canonical while
+> `RPLL/7 = 152.379 MHz` is in runaway. Correctness is BANDED and there is no single fmax
+> to quote. Everything else in this file stands as measured.
+
 # M04 — THE SILICON BENCHMARK SUITE: THREE ENGINES, MEASURED ON THE BOARD
 
 **Stamped `061935Z NOV 26`** · HAILO · board: AMD Kria KV260, `xck26-sfvc784-2LV-c`
