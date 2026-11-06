@@ -1,3 +1,10 @@
+> ⛔⛔⛔ **THIS FILE'S HEADLINE IS WRONG AND IS CORRECTED BY §8 BELOW, ADDED `062010Z`.**
+> The 213.331 MHz canonical result **DOES NOT REPRODUCE**. Repeated at the identical clock and
+> bitstream: **1 CLEAN, 2 RUNAWAY so far.** 213 MHz is **BIMODAL / METASTABLE, not an operable
+> band.** Monotonicity is therefore **NOT** falsified, and **M04's fmax bracket STANDS** — my
+> retraction of it here was premature, taken from a single run. The body below is left exactly as
+> written, per the provenance rule: the wrong call stays readable with the correction attached.
+
 # M07 — CORRECTNESS IS BANDED, NOT MONOTONIC. "fmax" IS THE WRONG CONCEPT.
 
 **Stamped `062000Z NOV 26`** · data: `reports/v02/scan15_*div*_061955Z.csv`
@@ -71,3 +78,49 @@ need different numbers of steps and the per-node `s` spread is wide at every fai
 ⇒ NEXT, and all cheap: sweep RPLL/5 ±1 divisor (RPLL/4 = 266.7, RPLL/6 = 177.8) to find the
 band's width; re-run RPLL/5 to see whether the single out-of-set value is stable or a glitch; and
 **probe `ovf`**, which the design already computes and the ILA still does not capture.
+
+
+---
+
+## 8. `062010Z` — CORRECTION: 213 MHz IS BIMODAL, NOT A BAND
+
+I repeated RPLL/5 at the identical clock and bitstream. It does not reproduce:
+
+| run | out-of-set | `s` | canonical | regime |
+|---|---:|---:|---|---|
+| 1 | **1** | **1** | **yes** | **CLEAN** |
+| 2 | 165 | 11,487 | no | RUNAWAY |
+| 3 | 168 | 64,991 | no | RUNAWAY |
+
+⚑ And run 1's single out-of-set value was **`00000000000000000000000000000000`** — an all-zero
+word, i.e. **one dropped sample**. So run 1 was effectively a clean pass, and run 2 at the same
+clock was total garbage. The two regimes are not adjacent; they are all-or-nothing.
+
+### What this does to the record
+
+- ⛔ **"Operable bands exist" is NOT established.** One clean run at 213 is a metastable outcome,
+  not a band. A band would reproduce.
+- ⛔ **Monotonicity is NOT falsified.** 18 points: every point ≤ 71.429 MHz passes, every point
+  ≥ 76 MHz fails. The single apparent exception is bimodal. **M04's bracket (71, 83] stands and
+  the retraction above is withdrawn.**
+- ⚑ **What IS newly established: 213.331 MHz is bimodal — the same clock and bitstream produce
+  either a clean result or total runaway.** That is a real and reproducible *property*, and it is
+  not something a monotonic setup-margin model predicts either.
+
+### ⛔ MY ERROR, which is the point worth keeping
+
+I wrote in the sweep script, in my own words: *"RPLL/5 is repeated deliberately: its single
+out-of-set value must be shown STABLE before it means anything. **One sample is not a
+measurement.**"* Then I reported the single-run result to the CO as a confirmed finding — *"you
+were right, and it's dramatic"* — **before the repeat came back.**
+
+⇒ I had the correct protocol written down, in the same hour, in the same file, and I did not wait
+for it. The failure mode is specific and it is not ignorance: **a result that confirms the
+hypothesis I was just handed gets reported faster than one that doesn't.** The frame set the
+verdict, in the direction of agreement.
+
+### Untested hypothesis for the bimodality — flagged, not claimed
+`golden_machine_p2` starts from a power-up one-shot (`load = ~loaded & ~rst`) that seeds `mem[]`
+on the first cycle. At 213 MHz that seed load may race, so the machine sometimes begins from a
+good seed and sometimes not — which would produce exactly this all-or-nothing split. **NOT
+TESTED.** Testing it means capturing `scans_done`/`ovf`, which the ILA still does not probe.
