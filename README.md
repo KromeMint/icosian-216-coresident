@@ -27,6 +27,13 @@ P^30 is a PURE SHEET MAP -- local label preserved on 100% of every population:
   => the 90- and 180-cycles are 3-sheet and 6-sheet COVERINGS of the one 30-clock.
      They are not broken; 25% of nodes fold as a PLATE involution with q fixed.
 
+MODE A+B, POST-ROUTE -- both organizations coresident, timing met:
+  50,538 LUT (43.15%) · 183,253 FF (78.23%) · 0 CARRY8 · 0 DSP · 0 BRAM
+  WNS +1.766 -> 309.2 MHz · 0 unrouted · 2.077 W total / 1.780 W dynamic
+  vs the single-organization baseline ring216_sp3: +29 LUT (0.057%), same FF, same DSP.
+  => BOTH organizations + exact right-H6 equivariance + the independent sheet recurrence
+     fit one KV260 at zero marginal cost. 72 of 120 slots still free.
+
 FABRIC, all 0 DSP:
   cell36      6x6     36 plates   6,097 LUT ·  30,499 FF · LL 0 · 322.7 MHz routed
   cell36s3    3 seams 36 plates   6,097 LUT ·  30,499 FF -- DIGIT-IDENTICAL: a seam is free
