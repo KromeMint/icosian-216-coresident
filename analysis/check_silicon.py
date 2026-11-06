@@ -108,50 +108,95 @@ else:
     print("  ⇒ sample more coordinates, or include slots 0/1 which carry plate identity")
 
 # ============================================================================
-# INJECTION CHECK -- added 061510Z for work-order T5.
-#   python3 check_silicon.py DUMP --mode ab --inject GP SLOT VAL
-# Predicts: state = P^j(seed) with node P^j(x0) forced to VAL, x0 = GP*120+SLOT.
-# Reports the unique j consistent with the whole dump, or NO MATCH.
+# INJECTION CHECK -- rewritten 061525Z after Jip caught that the console did not enforce
+# the single-tick injection this oracle assumes.
 #
-# ⛔ THERE IS NO FREE SENTINEL: all 128 codes appear in the baked seed (measured).
-#    Values 99, 102 and 119 appear EXACTLY ONCE each, so injecting one of those must
-#    take its occurrence count from 1 to 2 -- that is the fast smoke test. The rigorous
-#    test is the full predicted-state comparison below, which needs no rare value.
+#   python3 check_silicon.py DUMP --mode ab --inject GP SLOT VAL [--ticks N]
+#
+# ⛔⛔ THE CONTRACT, and the RTL enforces it so the two cannot drift:
+#   A VIO commit takes MILLISECONDS -- ~5,000,000 cycles at 100 MHz -- so NOTHING the host
+#   asserts can last one cycle. Holding a raw inject probe high re-forces the target node
+#   every cycle: the label never leaves as a POINT perturbation, a copy departs on every
+#   tick, and inj_val smears along the whole orbit segment. This oracle predicts exactly ONE
+#   overridden node, so the mismatch would have looked like a hardware fault.
+#   ⇒ `ring216_inj` edge-detects run_go, runs EXACTLY run_n ticks, and fires the override on
+#     tick 1 ONLY. September's proven shape (`perm_cpu_top.sv`): the host holds a level, the
+#     FABRIC decides when to stop, and the tick count is READ BACK (`ticks_done`) so the host
+#     MEASURES it rather than assuming.
+#
+#   AFTER A RUN OF N TICKS WITH inj_arm HIGH:
+#       background state = P^N (seed)
+#       injected label   = at node P^(N-1) (x0)
+#   because the override lands POST-TICK on tick 1 and then rides N-1 further ticks.
+#
+# ⛔ NO FREE SENTINEL: all 128 codes appear in the baked seed (measured). 99, 102 and 119 each
+#    appear exactly ONCE -- 99 natively at gp=99 slot=0, which is NOT an injectable site. So an
+#    injection of 99 must take its count 1 -> 2. That is the smoke test; the state match below
+#    is the real one.
+# ⛔ USE A 180-CYCLE SITE. P^90 fixes every 30- and 90-cycle node, so injecting there leaves the
+#    j/j+90 degeneracy intact. Verified: slot 5 (30-cycle) -> DEGENERATE {11,101};
+#    slot 2 (180-cycle) -> PASS, unique among 180.
 if "--inject" in sys.argv:
     i = sys.argv.index("--inject")
     gp0, slot0, val0 = int(sys.argv[i+1]), int(sys.argv[i+2]), int(sys.argv[i+3])
+    NT = int(sys.argv[sys.argv.index("--ticks")+1]) if "--ticks" in sys.argv else None
     x0 = gp0*120 + slot0
-    print(f"\n=== INJECTION CHECK: val {val0} written at gp={gp0} slot={slot0} (node {x0}) ===")
+    print(f"\n=== INJECTION CHECK: val {val0} at gp={gp0} slot={slot0} (node {x0})"
+          + (f", ticks N={NT} (commanded, and ticks_done must agree)" if NT is not None else ", N unknown") + " ===")
     nat = sum(1 for n in range(216*120) if seed_at(n//120, n%120) == val0)
     obs_ct = sum(1 for v in obs.values() if v == val0)
-    print(f"  value {val0} natively occurs {nat}x in the full seed; observed {obs_ct}x in this dump")
+    print(f"  value {val0}: natively {nat}x in the full seed, observed {obs_ct}x in this dump")
     if len(obs) == 216*120:
-        print(f"  expected after a successful injection: {nat+1} (or {nat} if it overwrote its own twin)")
-        print(f"  SMOKE: {'PASS' if obs_ct in (nat, nat+1) else 'FAIL -- the write did not land, or landed more than once'}")
+        print(f"  SMOKE: {'PASS' if obs_ct in (nat, nat+1) else 'FAIL -- write did not land, or landed more than once'}"
+              f"  (expect {nat+1}, or {nat} if it overwrote its own twin)")
     else:
-        print("  (partial dump -- occurrence count is not conclusive; relying on state match)")
-    cur = list(range(len(P)))
-    hits = []
-    for j in range(order):
-        # predicted: seed pulled back j steps, then the injected node (advanced j) forced
+        print("  (partial dump -- occurrence count not conclusive)")
+
+    def predict(N):
+        """background = P^N(seed); injected at P^(N-1)(x0). Returns {node: value}."""
+        back = list(range(len(P)))
+        for _ in range(N): back = [Pinv[y] for y in back]   # back[y] = P^-N(y)
         tgt = x0
-        for _ in range(j): tgt = P[tgt]
-        ok = True
+        for _ in range(max(N-1, 0)): tgt = P[tgt]
+        return back, tgt
+
+    def check(N):
+        back, tgt = predict(N)
+        bad = []
         for y in obs:
-            exp = val0 if y == tgt else seed_at(cur[y]//120, cur[y]%120)
-            if obs[y] != exp: ok = False; break
-        if ok: hits.append((j, tgt))
-        cur = [Pinv[cur[y]] for y in range(len(P))]
-    if len(hits) == 1:
-        j, tgt = hits[0]
-        print(f"  INJECT VERDICT: PASS -- state = P^{j}(seed) with node {tgt} "
-              f"(gp={tgt//120} slot={tgt%120}) = {val0}, uniquely among {order} candidates")
-        print(f"  ⇒ the injected label TRANSPORTED {j} ticks along the permutation, "
-              f"from gp={gp0} to gp={tgt//120}")
-    elif not hits:
-        print(f"  INJECT VERDICT: NO MATCH among {order} candidates -- the dump is not "
-              f"P^j(seed) with a single override. Either the write hit more than one node, "
-              f"or the engine is not ticking the permutation we think it is.")
+            exp = val0 if y == tgt else seed_at(back[y]//120, back[y]%120)
+            if obs[y] != exp: bad.append((y, obs[y], exp))
+        return bad, tgt
+
+    if NT is not None:
+        bad, tgt = check(NT)
+        print(f"  predicted: background P^{NT}(seed), label {val0} at node {tgt} "
+              f"(gp={tgt//120} slot={tgt%120})")
+        if not bad:
+            print(f"  INJECT VERDICT: PASS at the COMMANDED N={NT} -- "
+                  f"label transported {NT-1} ticks, gp={gp0} -> gp={tgt//120}")
+        else:
+            print(f"  INJECT VERDICT: FAIL at N={NT} -- {len(bad)} mismatching nodes")
+            for y, got, exp in bad[:6]:
+                print(f"     gp={y//120:3d} slot={y%120:3d}  observed {got:3d}  expected {exp:3d}")
+            smear = sum(1 for y, got, exp in bad if got == val0)
+            if smear > 1:
+                print(f"  ⇒ {smear} of the mismatches hold {val0}. THAT IS THE SMEAR SIGNATURE: the")
+                print(f"    override was held across many cycles instead of one. Check inj_arm is a")
+                print(f"    LEVEL that the fabric converts to a single pulse, and that ticks_done")
+                print(f"    read back {NT}.")
+            hits = [n for n in range(1, order+1) if not check(n)[0]]
+            if hits:
+                print(f"  ⇒ but it DOES match at N={hits[:6]} -- the engine ran a different number of")
+                print(f"    ticks than commanded. Trust ticks_done over the command.")
     else:
-        print(f"  INJECT VERDICT: DEGENERATE -- {len(hits)} candidates match: {[h[0] for h in hits[:6]]}")
-        print(f"  ⇒ sample more coordinates; include slots 0/1, which carry plate identity.")
+        hits = [(n, check(n)[1]) for n in range(1, order+1) if not check(n)[0]]
+        if len(hits) == 1:
+            N, tgt = hits[0]
+            print(f"  INJECT VERDICT: PASS -- unique N={N} of {order}; label at node {tgt} "
+                  f"(gp={tgt//120} slot={tgt%120}), transported {N-1} ticks from gp={gp0}")
+        elif not hits:
+            print(f"  INJECT VERDICT: NO MATCH for any N in 1..{order}")
+        else:
+            print(f"  INJECT VERDICT: DEGENERATE -- N in {[h[0] for h in hits[:8]]}. "
+                  f"Use a 180-cycle injection site.")

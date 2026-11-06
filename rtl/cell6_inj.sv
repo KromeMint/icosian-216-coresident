@@ -6,7 +6,7 @@
 // constant index is free in fabric.
 module cell6_inj #(parameter int NB=7, parameter int GID=0, parameter bit HAS_INJ=1'b0) (
     input  logic clk, input logic enable,
-    input  logic inj_en,
+    input  logic inj_fire,                      // ONE-CYCLE pulse, generated at the top
     input  logic [2:0] inj_plate, input logic [6:0] inj_slot,
     input  logic [NB-1:0] inj_val,
     input  logic [503:0] s2_in,  output logic [503:0] s2_out,
@@ -1038,13 +1038,22 @@ module cell6_inj #(parameter int NB=7, parameter int GID=0, parameter bit HAS_IN
   // The one-hot is 3.18x cheaper and imports no adder. 040310Z: the write style is the
   // unpriced decision, and it dominated the port cost by 18x on golden_machine_const.
   // HAS_INJ=0 collapses this to a wire, so non-injectable cells cost exactly the baseline.
+  //
+  // ⛔⛔ inj_fire IS A ONE-CYCLE PULSE, NOT THE VIO LEVEL. Jip caught this 061520Z:
+  //   a VIO commit takes MILLISECONDS -- ~5,000,000 cycles at 100 MHz -- so holding the raw
+  //   probe high re-forces this node EVERY cycle. The value would never leave as a POINT
+  //   perturbation; a copy would depart on every tick and smear inj_val along the whole orbit
+  //   segment. The oracle (check_silicon.py --inject) predicts exactly ONE overridden node,
+  //   so the console and the oracle disagreed and I would have read the difference as a
+  //   hardware fault. The edge-detect lives at the TOP (ring216_inj), in fabric, where a
+  //   single cycle is actually expressible.
   logic [N*NB-1:0] ov;
   generate if (HAS_INJ) begin : g_inj
     always_comb begin
       ov = ns;
       for (int pp=0; pp<NPL; pp++)
         for (int kk=0; kk<120; kk++)
-          if (inj_en && inj_plate==pp[2:0] && inj_slot==kk[6:0])
+          if (inj_fire && inj_plate==pp[2:0] && inj_slot==kk[6:0])
             ov[(pp*120+kk)*NB +: NB] = inj_val;
     end
   end else begin : g_noinj

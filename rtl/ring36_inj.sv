@@ -1,7 +1,7 @@
 // GENERATED -- level 2: 6 cells ringed on SEAM2; SEAM3 passes THROUGH to ports.
 module ring36_inj #(parameter int NB=7, parameter int BID=0, parameter int INJ_CELL=-1) (
     input  logic clk, input logic enable,
-    input  logic inj_en,
+    input  logic inj_fire,
     input  logic [2:0] inj_plate, input logic [6:0] inj_slot,
     input  logic [NB-1:0] inj_val,
     input  logic [3023:0] s3_in,  output logic [3023:0] s3_out,
@@ -15,7 +15,7 @@ module ring36_inj #(parameter int NB=7, parameter int BID=0, parameter int INJ_C
   generate for (c=0;c<NC;c++) begin: u_cell
     cell6_inj #(.NB(NB), .GID(BID*6+c), .HAS_INJ(c==INJ_CELL)) u (
       .clk(clk), .enable(enable),
-      .inj_en(inj_en), .inj_plate(inj_plate), .inj_slot(inj_slot), .inj_val(inj_val),
+      .inj_fire(inj_fire), .inj_plate(inj_plate), .inj_slot(inj_slot), .inj_val(inj_val),
       .s2_in(s2[(c+NC-1)%NC]), .s2_out(s2[c]),
       .s3_in(s3_in[c*504 +: 504]), .s3_out(s3_out[c*504 +: 504]),
       .s4_in(s4_in[c*504 +: 504]), .s4_out(s4_out[c*504 +: 504]),

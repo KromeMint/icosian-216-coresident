@@ -46,19 +46,22 @@ set_property board_part xilinx.com:kv260_som:part0:2.0 [current_project]
 add_files -norecurse [list $here/cell6_inj.sv $here/ring36_inj.sv $here/ring216_inj.sv]
 
 # ---- VIO: 6 probe_out (dummy, enable, blk, cell, plate, slot), 2 probe_in (dummy, rd_q)
-puts "PROG: VIO -- out: dummy1 en1 blk3 cell3 plate3 slot7 | injen1 injblk3 injplate3 injslot7 injval7"
-puts "PROG:        in : dummy1 rd_q7.   NO ILA.  Dummy probes at index 0 BOTH directions (Xilinx width bug)."
+puts "PROG: VIO -- out: dummy1 run_go1 run_n16 inj_arm1 injblk3 injplate3 injslot7 injval7"
+puts "PROG:             selblk3 selcell3 rdplate3 rdslot7   (12 probe_out)"
+puts "PROG:        in : dummy1 rd_q7 ticks_done16 busy1      (4 probe_in).   NO ILA."
+puts "PROG:  Dummy probes at index 0 BOTH directions -- Xilinx index-0 width bug is real."
 create_ip -name vio -vendor xilinx.com -library ip -version 3.0 -module_name vio_0
 set_property -dict [list \
-  CONFIG.C_NUM_PROBE_OUT {11} CONFIG.C_NUM_PROBE_IN {2} \
-  CONFIG.C_PROBE_OUT0_WIDTH {1} CONFIG.C_PROBE_OUT1_WIDTH {1} \
-  CONFIG.C_PROBE_OUT2_WIDTH {3} CONFIG.C_PROBE_OUT3_WIDTH {3} \
-  CONFIG.C_PROBE_OUT4_WIDTH {3} CONFIG.C_PROBE_OUT5_WIDTH {7} \
-  CONFIG.C_PROBE_OUT6_WIDTH {1} CONFIG.C_PROBE_OUT7_WIDTH {3} \
-  CONFIG.C_PROBE_OUT8_WIDTH {3} CONFIG.C_PROBE_OUT9_WIDTH {7} \
-  CONFIG.C_PROBE_OUT10_WIDTH {7} \
-  CONFIG.C_PROBE_IN0_WIDTH  {1} CONFIG.C_PROBE_IN1_WIDTH  {7} \
-  CONFIG.C_PROBE_OUT1_INIT_VAL {0x1} ] [get_ips vio_0]
+  CONFIG.C_NUM_PROBE_OUT {12} CONFIG.C_NUM_PROBE_IN {4} \
+  CONFIG.C_PROBE_OUT0_WIDTH {1}  CONFIG.C_PROBE_OUT1_WIDTH {1} \
+  CONFIG.C_PROBE_OUT2_WIDTH {16} CONFIG.C_PROBE_OUT3_WIDTH {1} \
+  CONFIG.C_PROBE_OUT4_WIDTH {3}  CONFIG.C_PROBE_OUT5_WIDTH {3} \
+  CONFIG.C_PROBE_OUT6_WIDTH {7}  CONFIG.C_PROBE_OUT7_WIDTH {7} \
+  CONFIG.C_PROBE_OUT8_WIDTH {3}  CONFIG.C_PROBE_OUT9_WIDTH {3} \
+  CONFIG.C_PROBE_OUT10_WIDTH {3} CONFIG.C_PROBE_OUT11_WIDTH {7} \
+  CONFIG.C_PROBE_IN0_WIDTH {1}   CONFIG.C_PROBE_IN1_WIDTH {7} \
+  CONFIG.C_PROBE_IN2_WIDTH {16}  CONFIG.C_PROBE_IN3_WIDTH {1} \
+  CONFIG.C_PROBE_OUT2_INIT_VAL {0x0001} ] [get_ips vio_0]
 set_property generate_synth_checkpoint false [get_files vio_0.xci]
 generate_target all [get_files vio_0.xci]
 
