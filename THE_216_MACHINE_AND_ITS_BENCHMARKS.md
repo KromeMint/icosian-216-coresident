@@ -680,3 +680,117 @@ in the repository.
 *Artifacts: `~/fib-synth-measurements/t3/` (RTL, benches, util/power reports),
 `~/Desktop/hailo-ocean-report/` (the Jip status report and console).
 Nothing was written into either git repository; both are clean with no unpushed commits.*
+
+---
+
+# PART 8 — ON SILICON: BOARD VALIDATION, THE IN-CONTEXT BUILD, AND WHAT THE SEED CAN AND CANNOT PROVE
+
+**Stamped `061310Z NOV 26`.** The board came onto the bus this watch. Everything below is
+OBSERVED on a live KV260 unless tagged otherwise.
+
+## 8.1 The board is reachable and it is the right silicon
+
+```
+Cable    Xilinx X-MLCC-01  XFL1BXJ4KJR3A        (FT4232H on the USB bus, ttyUSB0-3)
+Chain    xck26   idcode 04724093  irlen 12  fpga     <- our target part
+         arm_dap idcode 5ba00477
+Targets  PS TAP · PMU · PL ; after psu_init: PSU, RPU (R5 #0 Halted, #1 Lock Step),
+         APU (A53 #0 Running, #1-3 Power On Reset)
+bringup  isolation_removal OK · pl_reset_config OK · rc=0
+```
+
+## 8.2 THE PL CLOCK IS 5.000 MHz — MEASURED, NOT ASSUMED
+
+`bringup.tcl` writes `PL0_REF_CTRL` (`0xFF5E00C0`) = `0x01043200`, the constant used by
+**six** bringup scripts in the repo, so it is the established September convention.
+
+```
+IOPLL_CTRL = 0x00013C00 -> FBDIV 60, DIV2 1, PS_REF 33.333 MHz -> IOPLL 1000.0 MHz
+PL0_REF_CTRL = 0x01043200 -> SRCSEL 0 (IOPLL), DIVISOR0 50, DIVISOR1 4, CLKACT 1
+PL0 = 1000.0 / 50 / 4 = 5.000 MHz
+```
+
+⇒ 20x slower than the 100 MHz the design is constrained at, and 62x below the 309.2 MHz
+post-route fmax. Timing margin is not a concern. One 30-tick orbit = **6.00 us**.
+⛔ Do not quote 100 MHz as the operating clock. The BD *constrains* 100; the board *runs* 5.
+
+## 8.3 The in-context build — the first non-OOC numbers for this machine
+
+`build216ab.tcl` (ABMODE=ab, PLFREQ=100) wraps `ring216_4` with a PS-only BD for clock and
+a VIO for the console. No ILA.
+
+| | OOC post-route | **in-context post-synth** |
+|---|---:|---:|
+| CLB LUTs | 50,538 | **50,692** (43.28%) |
+| CLB Registers | 183,253 | **183,596** (78.38%) |
+| F7 / F8 Muxes | 21,168 / 10,584 | **21,168 / 10,584** |
+| DSP · BRAM · CARRY8 · SRL | 0 | **0 · 0 · 0 · 0** |
+
+**FF gate = 183,596 / 181,440 = 1.0119 ⇒ PASS, nothing pruned, all 25,920 nodes present.**
+The +154 LUT / +343 FF is the VIO plus the BD wrapper. ⇒ DERIVED: **the native-arithmetic
+result survives integration with a real PS and a real readout** — still 0 DSP, 0 BRAM, 0
+carry chain, and **SRL = 0**, which is the coresidency invariant.
+
+## 8.4 ⛔ WHAT THE BAKED SEED CAN AND CANNOT PROVE — MEASURED BEFORE RUNNING
+
+`cell6_4.sv` seeds `sq[p*120+k]` = `gp % 128` at k=0, `gp // 128` at k=1, and
+`((k*37)+11) % 128` otherwise, with `gp = blk*36 + cell*6 + plate`.
+
+⛔ **SLOTS 2..119 HOLD THE SAME VALUE ON EVERY PLATE.** Only slots 0 and 1 carry plate
+identity, so **only they can detect a plate-addressing fault.** A test that reads slot 5
+passes with addressing completely broken. `check_silicon.py` reports the two populations
+separately and refuses to call a pass on the undiscriminating one.
+
+⛔⛔ **AND THE SEED CANNOT DISTINGUISH PHASE j FROM j+90.** Measured:
+
+```
+P^90 fixes 19,440 / 25,920 (75.0%)  = exactly the 30- and 90-cycles (90 = 3x30)
+P^90 moves  6,480        (25.0%)  = the 36 x 180-cycles, and only those
+  every moved node KEEPS its slot and CHANGES its plate   (both directions measured)
+  all 432 slot-0/1 nodes are FIXED by P^90
+```
+
+⇒ The only nodes `P^90` moves sit at slots whose seed value is plate-constant, so the move
+is invisible. This is the same object as the **(b) same local quaternion, different plate**
+midpoint predicate in §4 — the 180-cycle half-turn is a plate involution.
+⇒ **HONEST VERDICT FORM:** silicon can confirm *"the state is `P^j` of the seed, j in
+{j0, j0+90}"*. The tick is confirmed; the phase pins to 2 of 180. Breaking the tie needs a
+value that differs per plate on a 180-cycle — i.e. an **injection**.
+
+## 8.5 ⛔ THIS BITSTREAM CANNOT INJECT
+
+`ring216_4` ports are `clk, enable, sel_blk, sel_cell, rd_plate, rd_slot -> rd_q`.
+**There is no injection port.** It ticks and it reads. `manip216_top` carries
+`inj_en/inj_plate/inj_slot/inj_val` and was designed for this, but the engine has nowhere to
+accept them, and that file does not instantiate the engine at all (line 45 is a comment).
+
+⇒ Injection needs an RTL addition and a second build. ⛔ And when it is added it must
+**ride a port, not an address** — an addressed inject costs 117x and an index is a category
+error in this architecture. One injection, one tap.
+
+## 8.6 Tick control is not available, and the test is designed around that
+
+`ring216_4` has `enable` but **no tick counter and no step-N one-shot**. A VIO commit takes
+milliseconds; at 5.000 MHz that is thousands of cycles. **Exactly-30 ticks is not
+achievable over VIO.** But the permutation has order 180, so after any T the state is
+`P^(T mod 180)` and must equal one of **180** candidates. Matching none falsifies the tick;
+matching one identifies the phase. The uncontrolled T costs the phase, not the verdict.
+
+## 8.7 The harness, and its controls
+
+- `tcl/hw_console.tcl` — `HWMODE=probes|dump|tick`. Probe **discovery** runs first; Vivado's
+  generated probe names are never guessed. Dummy probes at index 0 both directions.
+- `analysis/check_silicon.py` — the seed check (split by discriminating power) and the tick
+  check (all 180 candidates).
+
+**Controls run, both directions, before any hardware capture:**
+
+| control | result |
+|---|---|
+| clean seed dump | SEED **PASS** 432/432 and 25,488/25,488 |
+| one injected fault in a discriminating slot | SEED **FAIL**, located; flat slots still passed 354/354 |
+| dump ticked by exactly J=7 | TICK identified **{7, 97}** — correct, modulo the §8.4 degeneracy |
+| bad `ABMODE` | build script errors, `rc=1` |
+
+⇒ The fault-injection control is the one that matters: **the undiscriminating population
+passed while a real fault was present.** That is what the split reporting exists to stop.
