@@ -234,3 +234,74 @@ or performance gain from the longer loops. None of that is tested here.
 **Standing constraints honoured:** no RTL was modified, no payload mover introduced, no DSP
 arithmetic added, and no alternative nested structure substituted. The 36×6 and 6×36
 co-resident organizations are preserved as specified.
+
+---
+
+## 4c. The joint action of S = P^30 and R~ — DIRECT PRODUCT (OBSERVED)
+
+Jip's follow-on: given `S R~ = R~ S`, is the joint orbit structure a direct product, or
+does the seam geometry constrain the two coordinates? Computed on the H6-aligned
+configuration over all 25,920 states:
+
+```
+  mode  P-cycle   S order   joint orbit   max possible   verdict          count
+  A       30        1            6             6         DIRECT PRODUCT   2,160
+  A      180        6           36            36         DIRECT PRODUCT     360
+  B       30        1            6             6         DIRECT PRODUCT   4,320
+  A+B     30        1            6             6         DIRECT PRODUCT   2,700
+  A+B     90        3           18            18         DIRECT PRODUCT     180
+  A+B    180        6           36            36         DIRECT PRODUCT     180
+```
+
+**Every joint orbit attains its maximal size `(len/30) x 6`.** Stabilizers are trivial
+throughout — no state is identified under any nontrivial `S^i R~^j`. **The 36-position
+maximal joint orbit does occur: 180 of them in A+B.**
+
+Node accounting closes exactly, so the decomposition is complete:
+
+```
+  A+B   2,700 x 6 = 16,200   ·   180 x 18 = 3,240   ·   180 x 36 = 6,480
+        16,200 + 3,240 + 6,480 = 25,920
+```
+
+DERIVED: **the A+B state space factors as (sheet) x (H6 fiber) with no residual coupling.**
+The six-sheet recurrence is an **independent plate cycle alongside H6**, not a more
+constrained geometric organization. `(sheet index, fiber index)` is therefore a genuine
+coordinate system on the machine, and because `S` and `R~` commute, either coordinate can
+be advanced without disturbing the other.
+
+⚠ Still NOT an identification. The sheet set and the fiber remain different coordinates;
+the direct-product result says they are **independent**, which is the opposite of being the
+same object.
+
+## 4d. The boundary signature — a reusable diagnostic (OBSERVED)
+
+```
+  fibers CUT by the original SEAM4: 5    (intersections [3,2,3,2,2] = 12 slots)
+  2160 / 216 = 10 violations per plate
+  1080 / 216 =  5 per plate ORIGINATING inside SEAM4
+  1080 / 216 =  5 per plate ENTERING under R_g6
+  => 5 cut fibers x 2 directions = 10 per plate
+```
+
+DERIVED: **`N_fail / (216 x 2)` counts the severed fibers directly.** A seam generator can
+report how many right-H6 fibers it cut without enumerating fibers at all — one commutator
+sweep gives the number.
+
+## 4e. The design rule, scoped as Jip scoped it
+
+**For this native right-handed carrier: build seams from whole right-H6 fibers.** This is a
+**verified requirement for maintaining right-H6 equivariance**, not an unrestricted rule for
+every future seam — a transformation that deliberately breaks or exchanges symmetries would
+be entitled to cut fibers on purpose. The requirement is: if you want
+`P R~ = R~ P` at 216 plates, the crossing slots must be whole fibers of `R_g6`.
+
+Bridge between the two findings, stated as the relation it is:
+
+```
+  P R~ = R~ P   =>   P^n R~ = R~ P^n   for every n, INCLUDING n = 30
+```
+
+So right-H6 rotation commutes with the sheet-return operation itself. **The right-H6
+symmetry and the longer sheet-return cycles are compatible operations in the same machine.
+Not identical. Compatible.**
