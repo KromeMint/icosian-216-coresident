@@ -1,0 +1,91 @@
+# M03 — FIRST SILICON RESULTS OF THE WATCH: THE PRIME PRE-FILTER, FOUR DECADES OF WINDOW
+
+**Stamped `061905Z NOV 26`** · HAILO, on watch alone with the chip · **reports: `reports/v02/`**
+
+## What is on the board, stated precisely
+
+⛔ **There are NO September remnants on the silicon.** FPGA configuration is volatile and the PL
+was **measured empty** before any of this: `fpga -state` → *"FPGA is not configured"*, A53 #0 at
+`pc: 0x4`. What survived from September is the **bitstream on disk** (`sieve_recur.bit`,
+`sieve_recur_prog.bit` + `.ltx`, dated 21 Sep) and the fact that it still works on this part.
+I programmed it over JTAG at `061900Z`.
+
+## Setup, measured not assumed
+
+```
+part        xck26  (idcode 04724093, cable Xilinx X-MLCC-01 XFL1BXJ4KJR3A)
+PL clock    25.000 MHz   PL0_REF_CTRL = 0x01012800 = IOPLL 1000.0 / 40 / 1
+JTAG TCK    1 MHz        (set_property PARAM.FREQUENCY 1000000)
+```
+
+⛔ **THE PL CLOCK IS PER-BITSTREAM.** `sieve_recur` fmax is ~38 MHz (met at 25, WNS +13.88). I had
+the PL at 100 MHz for the 216 build; programming the sieve there would have violated its timing
+and produced plausible-looking wrong numbers. ⛔ And `bringup.tcl` **hardcodes PL0 back to 5 MHz**,
+so the order is **bringup FIRST, then setpl** — I did it backwards once and the readback caught it.
+
+## 1. Bit-exact to the September oracle
+
+`sieve_recur.bit`, window [2,8642), filter 2,3,5,7,11,13, ILA capture, 1024 samples:
+
+```
+MEASURED ON SILICON  count=1664  chk=0x086f  done=1   stable over ALL 1024 samples
+SEPTEMBER ORACLE     count=1664  chk=0x086f  done=1   (RECURRENCE_SIEVE_ON_SILICON.md, 142247Z SEP 26)
+                     >>> MATCH, BIT-EXACT <<<
+```
+
+## 2. The window sweep — one bitstream, no rebuild
+
+`sieve_recur_prog.bit`, VIO-driven (`nmax/go/count/chk/done/ticks`):
+
+| nmax | count | chk | ticks | ticks × 30 |
+|---:|---:|---|---:|---:|
+| 8,642 | 1,664 | `0x00086f` | 288 | 8,640 |
+| 30,002 | 5,761 | `0x004046` | 1,000 | 30,000 |
+| 300,002 | 57,547 | `0x00162c` | 10,000 | 300,000 |
+| 3,000,002 | 575,431 | `0x3512c8` | 100,000 | 3,000,000 |
+
+⚑ **NEGATIVE CONTROL FIRES:** the count changes at every window, so it is **not a baked
+constant**. A sieve that returned 1664 regardless of ticks would be a ritual, not a measurement.
+⚑ **`ticks = window / 30` exactly at all four points** — the "one tick = +30" equatorial transport
+confirmed directly on hardware, not inferred.
+
+## 3. Independent cross-check, against theory rather than against ourselves
+
+Survivors should be `N × (8/30)(6/7)(10/11)(12/13) = N × 0.19180`:
+
+| window | predicted | measured | ratio |
+|---:|---:|---:|---:|
+| 8,640 | 1,657 | 1,664 | 1.004 |
+| 30,000 | 5,754 | 5,761 | 1.001 |
+| 300,000 | 57,540 | 57,547 | 1.000 |
+| 3,000,000 | 575,400 | 575,431 | 1.000 |
+
+⇒ This is a **third** witness, and deliberately not one of my own methods: the September oracle,
+the hardware, and closed-form wheel density all agree.
+
+## 4. What this is NOT — honesty bounds
+
+- ⛔ This is a **prime PRE-FILTER**, not a primality test. It removes multiples of 2,3,5,7,11,13.
+  0 false negatives is structural (any prime > 13 is coprime to all of them), not a measurement.
+- ⛔ **Throughput and energy: NOT MEASURED.** The September doc's 2.509 W is a **vectorless
+  estimate, not a wattmeter**, and its ~3.0×10⁸ candidates/J inherits that. I have not metered
+  this board.
+- ⛔ `silicon/BENCHMARK_RESULTS.md` is **SIMULATION** by its own header — π(10⁸)=5,761,455 and that
+  whole battery are sim figures and are **not** cited here.
+- ⛔ The published 0 FN / 0 FP for the full stack is **BPSW's, not the fold's**: the Frobenius fold
+  is one-sided (FN=0 always, FP=25 at 2e5); 78,498/78,498 needs the base-2 Fermat companion.
+- ⚠ Yield falls with window, as it must: 64.7% primes among survivors at 8,640 vs
+  π(3e6)/575,431 = 216,816/575,431 = **37.7%** at 3e6.
+
+## 5. Where the 216 stands
+
+`ring216_inj` (the A+B coresident 216 **with injection**) is still routing — ~3.5 h, Phase 5.3
+Global Iteration 2, and **WNS is currently −0.659** (was +3.022 in iteration 1). If it does not
+recover, it fails its own WNS gate and **will not be programmed**; I would relax the constraint or
+cut injectable cells rather than put a timing-violating bitstream on the board.
+
+⛔ **MY SEQUENCING ERROR, recorded because it cost real time:** the prime suite never depended on
+the 216 build. I let the board sit **idle for ~4 hours** behind a route while nine proven
+bitstreams sat on disk. The CO asked *"have we been able to get anything on the board... or is
+this all still sim?"* and the answer was nothing. **Independent work should have run in parallel
+from the first hour.**
