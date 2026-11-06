@@ -106,3 +106,52 @@ elif not hits:
 else:
     print(f"TICK VERDICT: DEGENERATE -- {len(hits)} candidates match ({hits[:8]}); the sampled set cannot distinguish phase")
     print("  ⇒ sample more coordinates, or include slots 0/1 which carry plate identity")
+
+# ============================================================================
+# INJECTION CHECK -- added 061510Z for work-order T5.
+#   python3 check_silicon.py DUMP --mode ab --inject GP SLOT VAL
+# Predicts: state = P^j(seed) with node P^j(x0) forced to VAL, x0 = GP*120+SLOT.
+# Reports the unique j consistent with the whole dump, or NO MATCH.
+#
+# ⛔ THERE IS NO FREE SENTINEL: all 128 codes appear in the baked seed (measured).
+#    Values 99, 102 and 119 appear EXACTLY ONCE each, so injecting one of those must
+#    take its occurrence count from 1 to 2 -- that is the fast smoke test. The rigorous
+#    test is the full predicted-state comparison below, which needs no rare value.
+if "--inject" in sys.argv:
+    i = sys.argv.index("--inject")
+    gp0, slot0, val0 = int(sys.argv[i+1]), int(sys.argv[i+2]), int(sys.argv[i+3])
+    x0 = gp0*120 + slot0
+    print(f"\n=== INJECTION CHECK: val {val0} written at gp={gp0} slot={slot0} (node {x0}) ===")
+    nat = sum(1 for n in range(216*120) if seed_at(n//120, n%120) == val0)
+    obs_ct = sum(1 for v in obs.values() if v == val0)
+    print(f"  value {val0} natively occurs {nat}x in the full seed; observed {obs_ct}x in this dump")
+    if len(obs) == 216*120:
+        print(f"  expected after a successful injection: {nat+1} (or {nat} if it overwrote its own twin)")
+        print(f"  SMOKE: {'PASS' if obs_ct in (nat, nat+1) else 'FAIL -- the write did not land, or landed more than once'}")
+    else:
+        print("  (partial dump -- occurrence count is not conclusive; relying on state match)")
+    cur = list(range(len(P)))
+    hits = []
+    for j in range(order):
+        # predicted: seed pulled back j steps, then the injected node (advanced j) forced
+        tgt = x0
+        for _ in range(j): tgt = P[tgt]
+        ok = True
+        for y in obs:
+            exp = val0 if y == tgt else seed_at(cur[y]//120, cur[y]%120)
+            if obs[y] != exp: ok = False; break
+        if ok: hits.append((j, tgt))
+        cur = [Pinv[cur[y]] for y in range(len(P))]
+    if len(hits) == 1:
+        j, tgt = hits[0]
+        print(f"  INJECT VERDICT: PASS -- state = P^{j}(seed) with node {tgt} "
+              f"(gp={tgt//120} slot={tgt%120}) = {val0}, uniquely among {order} candidates")
+        print(f"  ⇒ the injected label TRANSPORTED {j} ticks along the permutation, "
+              f"from gp={gp0} to gp={tgt//120}")
+    elif not hits:
+        print(f"  INJECT VERDICT: NO MATCH among {order} candidates -- the dump is not "
+              f"P^j(seed) with a single override. Either the write hit more than one node, "
+              f"or the engine is not ticking the permutation we think it is.")
+    else:
+        print(f"  INJECT VERDICT: DEGENERATE -- {len(hits)} candidates match: {[h[0] for h in hits[:6]]}")
+        print(f"  ⇒ sample more coordinates; include slots 0/1, which carry plate identity.")

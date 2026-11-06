@@ -57,15 +57,43 @@ foreach p [get_hw_probes -of_objects $vio] {
 }
 if {$mode eq "probes"} { puts "=== PROBES-DONE ==="; close_hw_manager; return }
 
-foreach i {1 2 3 4 5} { if {![info exists PO($i)]} { error "missing probe_out$i" } }
+# ring216_inj carries 11 probe_out; ring216_4 carries 6. Require what the mode needs.
+set NEED {1 2 3 4 5}
+if {$mode eq "inject"} { set NEED {1 2 3 4 5 6 7 8 9 10} }
+foreach i $NEED { if {![info exists PO($i)]} { error "missing probe_out$i -- this bitstream has [array size PO] probe_outs; HWMODE=inject needs 11 (is this top_216ab, the NO-INJECTION control?)" } }
 if {![info exists PI(1)]} { error "missing probe_in1 (rd_q)" }
 set P_EN $PO(1); set P_BLK $PO(2); set P_CELL $PO(3); set P_PLT $PO(4); set P_SLOT $PO(5)
 set P_Q  $PI(1)
+if {[info exists PO(6)]} {
+  set P_IEN $PO(6); set P_IBLK $PO(7); set P_IPLT $PO(8); set P_ISLT $PO(9); set P_IVAL $PO(10)
+  set HAS_INJ 1
+} else { set HAS_INJ 0 }
+puts "INJECTION_CAPABLE $HAS_INJ"
 
 proc wr {p v w} { set_property OUTPUT_VALUE [format %0*b $w $v] $p ; commit_hw_vio $p }
 proc rdq {q} { refresh_hw_vio -update_output_values 1 [get_hw_vios] ; return [get_property INPUT_VALUE $q] }
 
-if {$mode eq "tick"} {
+if {$mode eq "inject"} {
+  # ---- inject -> tick -> dump.  One label written to ONE node, post-tick, then transport.
+  #   IJBLK/IJPLATE/IJSLOT/IJVAL from env.  The injectable cell of block b IS cell b (diagonal),
+  #   so there is no inj_cell probe: choosing the block chooses the cell.
+  set ib [expr {[info exists ::env(IJBLK)]   ? $::env(IJBLK)   : 0}]
+  set ip [expr {[info exists ::env(IJPLATE)] ? $::env(IJPLATE) : 0}]
+  set is [expr {[info exists ::env(IJSLOT)]  ? $::env(IJSLOT)  : 0}]
+  set iv [expr {[info exists ::env(IJVAL)]   ? $::env(IJVAL)   : 99}]
+  set it [expr {[info exists ::env(IJTICKS)] ? $::env(IJTICKS) : 0}]
+  if {!$HAS_INJ} { error "HWMODE=inject but this bitstream has no injection probes" }
+  puts "INJECT blk=$ib plate=$ip slot=$is val=$iv  then ticks=$it (0 = none, hold)"
+  wr $P_EN 0 1
+  wr $P_IBLK $ib 3 ; wr $P_IPLT $ip 3 ; wr $P_ISLT $is 7 ; wr $P_IVAL $iv 7
+  wr $P_IEN 1 1
+  wr $P_EN  1 1        ;# one or more ticks happen while enable is high AND inj_en is high
+  after 50
+  wr $P_IEN 0 1        ;# stop forcing; the value now rides the permutation
+  if {$it > 0} { after $it } else { wr $P_EN 0 1 }
+  wr $P_EN 0 1
+  puts "INJECT: done, engine halted"
+} elseif {$mode eq "tick"} {
   puts "TICK: enable=1, running (T UNCONTROLLED), then halting"
   wr $P_EN 1 1
   after 250
