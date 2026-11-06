@@ -129,10 +129,64 @@ fibers.** Tally's "H6 service fibers" naming is verified against explicit node m
   H1 failures 0 in every case, both choices
 ```
 
-OBSERVED: **H6 alignment makes no difference to order, cycle census, node share or
-midpoint behaviour.** DERIVED: the structure is set by **which index a seam advances**
-(plate / cell / group / block) and is indifferent to which disjoint slots carry it. This is
-a **negative result on my own expectation** that alignment would matter.
+OBSERVED: H6 alignment makes no difference to order, cycle census, node share or midpoint
+behaviour. I reported that as "changes nothing". **THAT WAS OVER-CLAIMED AND JIP CAUGHT IT:
+two permutations can share every cycle statistic and differ in their symmetry
+relationships.** See §4b.
+
+## 4b. Check 7, continued — RIGHT-H6 EQUIVARIANCE (OBSERVED). The alignment DOES matter.
+
+Jip's test, distinct from anything above. Extend the right-H6 action to the full machine on
+the quaternion slot while leaving the plate untouched:
+
+```
+  R~(p,q) = (p, q*g6)          N_fail = #{x : P(R~(x)) != R~(P(x))}
+```
+
+Over all 25,920 states, both seam choices, all three modes:
+
+```
+  mode  SEAM4                    N_fail   where the failures sit
+  A     clock-orbit (original)        0   -   (mode A does not use SEAM4: no exposure)
+  A     whole right-H6 fibers         0   -
+  B     clock-orbit (original)    2,160   1,080 IN SEAM4 · 1,080 where R6 lands IN SEAM4
+  B     whole right-H6 fibers         0   -
+  A+B   clock-orbit (original)    2,160   1,080 IN SEAM4 · 1,080 where R6 lands IN SEAM4
+  A+B   whole right-H6 fibers         0   -
+
+  CONTROL  L_g6, which does NOT commute with the tick:  N_fail = 25,920 (ALL states)
+```
+
+**Right-H6 equivariance is BROKEN on 2,160 states by the clock-orbit seam and PERFECTLY
+RESTORED by the fiber-aligned one.** The failures localize exactly where predicted: split
+in half across the boundary of the selected slot set, 1,080 inside SEAM4 and 1,080 where
+`R_g6` maps into SEAM4 from outside. Mode A reads 0 for both because it does not use SEAM4
+— the test reports no exposure rather than a false pass. The left-H6 control fails on every
+state, so the instrument can fail.
+
+```
+  property                      clock-orbit SEAM4   H6-aligned SEAM4
+  H30 projection (H1)           preserved            preserved
+  cycle lengths                 identical            identical
+  sheet-return orders           identical            identical
+  whole right-H6 fibers         NO                   YES
+  full right-H6 commutation     BROKEN, 2,160        HOLDS, 0
+```
+
+DERIVED, and it is the positive result from the H6 correction: **two architectures with
+identical recurrence statistics and different global symmetry.** A seam built from whole
+fibers is invariant under right-H6 rotation, so a rotated member stays within the same seam
+assignment and the destination rule stays consistent. A seam cutting five fibers sends some
+rotated members outside the set, and those receive a different plate offset than their
+unrotated partners.
+
+⇒⇒ **THIS RETIRES MY CLAIM THAT "A SEAM IS ONLY A CHOICE OF DESTINATION INDEX".** That
+holds for order and cycle structure. It does **not** hold for symmetry: *which slots* carry
+a crossing determines whether the carrier's native right-handed H6 action survives at 216
+plates. The slot choice was never free; I had not measured the axis on which it mattered.
+
+⚠ The sheet/fiber distinction is unaffected. This tests their **compatibility**, not their
+identity. A six-sheet plate orbit is still not a six-element quaternion fiber.
 
 ⛔ **NOT SHOWN, and the handoff was right to warn:** no identity between the 6-element
 **sheet** set and a 6-element **H6 fiber**. They live on disjoint coordinates — the sheet map

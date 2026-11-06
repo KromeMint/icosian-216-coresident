@@ -34,6 +34,14 @@ FABRIC, all 0 DSP:
   dipole_field N=120             13,349 LUT ·       0 FF · routed · 0.339 W
   norm_cert W=3                      97 LUT ·       0 FF · routed · 0.002 W DYNAMIC
 
+RIGHT-H6 EQUIVARIANCE -- the slot choice is NOT free:
+  R~(p,q) = (p, q*g6)    N_fail = #{x : P(R~(x)) != R~(P(x))} over all 25,920 states
+    clock-orbit SEAM4   2,160 failures (1,080 in SEAM4, 1,080 where R6 lands in it)
+    whole-H6   SEAM4        0 failures
+    control L_g6       25,920 failures -- the instrument can fail
+  => identical cycle statistics, DIFFERENT global symmetry. Build seams from WHOLE
+     right-H6 fibers, not from clock orbits.
+
 ARITHMETIC: the discriminator is where the constant lives.
   parameter literal -> folds at elaboration ->  44 LUT ·  0 DSP
   runtime operand   -> infers a multiplier  -> 341 LUT · 16 DSP
