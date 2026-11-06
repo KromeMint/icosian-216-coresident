@@ -1,107 +1,92 @@
 # icosian-216-coresident
 
 The 216-plate icosian machine: four coresident seam levels, string quaternions carried by
-pointer, golden arithmetic, **0 DSP everywhere**. Measurements, benchmarks and RTL.
+pointer, golden arithmetic, **0 DSP everywhere** — plus the silicon benchmark suite measured on
+an AMD Kria KV260 (`xck26-sfvc784-2LV-c`).
 
-**Separate from** `icosian-lattice-computer` (the September 72-plate silicon build and the
-proven hierarchical generator, which this does not replace) and `fib-icosian-architecture`
-(the conventional-arithmetic reference decoders used here only as controls).
+**Separate from** `icosian-lattice-computer` (the September 72-plate silicon build and the proven
+hierarchical generator, which this does not replace) and `fib-icosian-architecture` (the
+conventional-arithmetic reference decoders used here only as controls).
 
-## Read this first
+---
 
-**[`THE_216_MACHINE_AND_ITS_BENCHMARKS.md`](THE_216_MACHINE_AND_ITS_BENCHMARKS.md)** — the
-full document. Every figure is tagged MEASURED / MODEL / NOT MEASURED, and Part 6 lists
-what is unmeasured, Part 7 the error rate.
+## CURRENT STATE — `v02`, as of `061935Z NOV 26`
 
-## Headline results
+### On silicon, measured tonight
 
-```
-H1 CONFIRMED, exhaustive over all 25,920 nodes, 0 failures:
-  slot(P(x)) == C(slot(x))   the local quaternion label obeys the native tick EVERYWHERE,
-                             including at every seam crossing. Seams move only the SHEET.
+| engine | result | verified against |
+|---|---|---|
+| `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
+| `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
+| `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
+| `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71, 83] MHz** | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
 
-P^30 is a PURE SHEET MAP -- local label preserved on 100% of every population:
-  len  30  P^30 order 1   1 plate     62.5% of nodes    antipode at t=15
-  len  90  P^30 order 3   3 plates    12.5% of nodes    antipode at t=45
-  len 180  P^30 order 6   6 plates    25.0% of nodes    same q, other plate at t=90
-  => the 90- and 180-cycles are 3-sheet and 6-sheet COVERINGS of the one 30-clock.
-     They are not broken; 25% of nodes fold as a PLATE involution with q fixed.
+### In fabric, not yet on the board
 
-MODE A+B, POST-ROUTE -- both organizations coresident, timing met:
-  50,538 LUT (43.15%) · 183,253 FF (78.23%) · 0 CARRY8 · 0 DSP · 0 BRAM
-  WNS +1.766 -> 309.2 MHz · 0 unrouted · 2.077 W total / 1.780 W dynamic
-  vs the single-organization baseline ring216_sp3: +29 LUT (0.057%), same FF, same DSP.
-  => BOTH organizations + exact right-H6 equivariance + the independent sheet recurrence
-     fit one KV260 at zero marginal cost. 72 of 120 slots still free.
+| build | state |
+|---|---|
+| `ring216_4` → `top_216ab.bit` | **routed, bitstream, gates pass** — 50,538 LUT / 183,253 FF / 0 DSP / 309.2 MHz. **No injection: this is the CONTROL arm.** |
+| `ring216_inj` → `top_216inj.bit` | **the deliverable.** OOC 70,115 LUT (59.87%) / 183,253 FF / 0 DSP/BRAM/CARRY8/SRL, FF gate 1.0100. Attempt 1 at 100 MHz did not converge; attempt 2 running at 83 MHz. |
 
-FABRIC, all 0 DSP:
-  cell36      6x6     36 plates   6,097 LUT ·  30,499 FF · LL 0 · 322.7 MHz routed
-  cell36s3    3 seams 36 plates   6,097 LUT ·  30,499 FF -- DIGIT-IDENTICAL: a seam is free
-  ring216_sp3 6x6x6  216 plates  50,570 LUT · 183,253 FF · routed 298.3 MHz
-  dipole_field N=120             13,349 LUT ·       0 FF · routed · 0.339 W
-  norm_cert W=3                      97 LUT ·       0 FF · routed · 0.002 W DYNAMIC
+### Read these first
 
-RIGHT-H6 EQUIVARIANCE -- the slot choice is NOT free:
-  R~(p,q) = (p, q*g6)    N_fail = #{x : P(R~(x)) != R~(P(x))} over all 25,920 states
-    clock-orbit SEAM4   2,160 failures (1,080 in SEAM4, 1,080 where R6 lands in it)
-    whole-H6   SEAM4        0 failures
-    control L_g6       25,920 failures -- the instrument can fail
-  => identical cycle statistics, DIFFERENT global symmetry. Build seams from WHOLE
-     right-H6 fibers, not from clock orbits.
+1. **[`THE_216_MACHINE_AND_ITS_BENCHMARKS.md`](THE_216_MACHINE_AND_ITS_BENCHMARKS.md)** — the full
+   document, Parts 1–9. Every figure tagged MEASURED / MODEL / NOT MEASURED.
+2. **[`MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md`](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md)**
+   — the silicon suite, with its NOT-MEASURED section.
+3. **[`H30_HANDOFF_ANSWERS.md`](H30_HANDOFF_ANSWERS.md)** — the eight external checks, answered.
 
-ARITHMETIC: the discriminator is where the constant lives.
-  parameter literal -> folds at elaboration ->  44 LUT ·  0 DSP
-  runtime operand   -> infers a multiplier  -> 341 LUT · 16 DSP
-```
+---
 
-## Layout
+## PROVENANCE — nothing here is deleted
 
-```
-  THE_216_MACHINE_AND_ITS_BENCHMARKS.md   the full document
-  HAILO_H30_Multisheet_Carrier_Technical_Handoff.md   the analysis request answered above
-  rtl/        dipole_cert, dipole_field, norm_cert, fold_cell, fib_lane_shift,
-              fib_difftree, obs_clocked, wrappers, manip216_top (skeleton)
-  benches/    Verilator testbenches, each with a firing negative control
-  tcl/        Vivado synthesis/implementation scripts
-  console/    manip_console.py -- the manipulation terminal + VIO probe map
-  reports/    utilization and power reports, as produced
-  seams4.json perm_cell6.txt   the seam edge sets and the recovered route table
-  retired/    SEE BELOW -- kept for provenance, DO NOT BUILD
-```
+CO order `061505Z`: *"Make sure our pushes aren't deleting old submissions, but rather we are
+creating a provenance with the most current being the most current and all the historical progress
+still readable, even if it wasn't perfect."*
 
-## retired/ — what is in there and why
+- `MILESTONES/Mnn-*.md` — **append-only.** A milestone is never edited once its successor exists,
+  except to add a pointer forward. Superseded READMEs are kept as `README-vNN-SUPERSEDED-*.md`.
+- `reports/vNN/` — per-version, **never overwritten.** Includes failed runs on purpose:
+  `*.PRUNED.*` and `216inj_100MHz_ATTEMPT1_FAILED_*` are the negative examples that give the
+  gates meaning. **A gate nobody has seen fail is a ritual.**
+- **No force-push, no rebase, no amend-after-push.** The git history *is* the provenance.
 
-```
-  cell6_native.sv     a payload RIDING the tick. Wrong object: there is no payload.
-                      The state is the information; perturbing it is the write.
-  native216.sv        FLAT 216. One module, 25,920 computed index expressions.
-                      Ate 10 GB in 56 s and stalled past elaboration. Killed.
-  native216h.sv       hierarchical, but the seam-in paths are STUBBED (assign sin=0).
-                      Ports exist, cells do not receive. NOT a coupled machine.
-  fib_carrier_lane.sv indexed read AND write. Never cleared area optimization in 11 min.
-  fold_cell2.sv       shift-chain load. Saved 12 LUT of 12,237 and cost 2,304 FF.
-```
+### Milestone log
 
-## Reproduce
+| # | DTG | milestone | reports |
+|---|---|---|---|
+| M01 | `061249Z NOV 26` | A+B coresident 216 routed, bitstream, **no injection** — the control arm | `reports/v01/` |
+| M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
+| M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
+| M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
 
-```
-  source /tools/Xilinx/<ver>/Vivado/settings64.sh
-  vivado -mode batch -source tcl/<script>.tcl
-  verilator --binary --timing -Wno-WIDTH -Wno-TIMESCALEMOD -Wno-LATCH \
-            -Wno-UNOPTFLAT -Wno-MULTIDRIVEN --unroll-count 512 \
-            --top-module <tb> rtl/<dut>.sv benches/<tb>.sv
-  python3 console/manip_console.py
-```
+---
 
-Flat 216 tops stall past elaboration; use the hierarchical chain in
-`icosian-lattice-computer/plate1/` (`ring216_sp3_top -> ring36_sp3 -> cell6_sp3`).
+## THE THINGS THAT WILL BITE THE NEXT PERSON
 
-## Carried forward from the September silicon build — do not drop these
+Each of these cost real time tonight and is recorded so it costs nothing next time.
 
-1. **Sequential reduction.** A combinational accumulate over N cells is a ripple cone that
-   detonated Vivado's Cross-Boundary & Area Optimization: a **>9 hour stall** in September,
-   and the same phase ground a flat 216 for 11 minutes twice here.
-2. **Reset-independent power-up one-shot.** The PL reset does **not** pulse after the
-   bitstream is programmed; a reset-only seed load leaves every cell at its power-up value.
-3. **Self-seed from a baked slot** — no N:1 seed mux.
-4. **Popcount / XOR-index checksum readout** — no N:1 read mux.
+- ⛔ **The PL clock constraint is TWO-SIDED.** Upper bound is the design's fmax. **Lower bound is
+  JTAG TCK — below it the debug hub dies, and the debug hub is the only readout.** A 5 MHz fabric
+  with the default 15 MHz TCK loses the ILA/VIO entirely, and nothing about the failure looks like
+  a clock problem.
+- ⛔ **`bringup.tcl` hardcodes PL0 back to 5 MHz.** Order is **bringup first, then `setpl.tcl`.**
+- ⛔ **The PL clock is per-bitstream.** `sieve_recur` fmax is ~38 MHz; programming it at the
+  100 MHz the 216 wants produces plausible-looking wrong numbers.
+- ⛔ **A `.bit` carries no statement of its own timing requirement.** The operating point lives in
+  the repo, never in the silicon. There is no readback that says "this design wants ≤38 MHz."
+- ⛔ **Cardinality is not correctness.** At 100 MHz `scan15` is completely broken and still emits
+  exactly 120 distinct values, 119 of them out-of-set. Check set *membership* and stream *order*.
+- ⛔ **`write_bitstream` is not gated on slack.** Vivado will hand you a timing-violating bitstream
+  with every resource gate passing clean. `tcl/build216inj.tcl` now hard-errors on WNS/WHS < 0.
+- ⛔ **A VIO commit is milliseconds — millions of cycles.** Nothing the host asserts can last one
+  cycle. Sequencing lives in fabric (`run_go` edge → exactly `run_n` ticks, override on tick 1),
+  and `ticks_done` is read back so the count is **measured, not assumed.**
+- ⛔ **`pgrep -f` matches your own watcher.** Use `-x`.
+- ⛔ **Generated source through more than one escaping layer**: `wire \[2:0] sel_blk` becomes an
+  escaped identifier named `[2:0]` and every 3/7-bit control silently becomes **1 bit wide** —
+  with all four resource gates still passing. Wrappers live on disk as real files.
+- ⛔ `PRIMITIVE_GROUP==FLOP_LATCH` does not exist in Vivado 2026.1 — it is `REGISTER`, and a wrong
+  value returns `{}` with **no error**. The FF census hard-errors on 0.
+- ⛔ `systemctl --user is-active graphical-session.target` reads **inactive on a healthy desktop**
+  under lightdm+Cinnamon. Never a liveness test; `deskcheck.sh` probes X with a `:99` control.
