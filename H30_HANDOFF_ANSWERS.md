@@ -306,7 +306,7 @@ So right-H6 rotation commutes with the sheet-return operation itself. **The righ
 symmetry and the longer sheet-return cycles are compatible operations in the same machine.
 Not identical. Compatible.**
 
-## 4f. THIRD CORRECTION — H6 alignment also redistributes REACH (OBSERVED, `061330Z`)
+## 4f. THIRD CORRECTION — H6 alignment also redistributes REACH (OBSERVED, `061250Z`)
 
 Found while writing `analysis/verify_216.py`, which runs every check from one script against
 either seam set. **H6 alignment changes the reach families, which I never checked when I
@@ -345,5 +345,5 @@ all three modes against either seam set:
   python3 analysis/verify_216.py --seams /path/to/seams4.json      # the clock-orbit control
 ```
 
-⚠ Until `061330Z` these results came from shell heredocs that were not saved. The reporting
+⚠ Until `061250Z` these results came from shell heredocs that were not saved. The reporting
 contract asked for script paths and I had none. That is now fixed.
