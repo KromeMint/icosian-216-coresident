@@ -59,6 +59,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M06 | `061950Z NOV 26` | [how the 100 MHz numbers go wrong](MILESTONES/M06-HOW-THE-NUMBERS-GO-WRONG-061950Z.md) — the normalize cascade fired ZERO times; `s = 1+2×15 = 31` exactly. The radius ran away, not the geometry | `reports/v02/` |
 | M05 | `061945Z NOV 26` | [what the 100 MHz values are](MILESTONES/M05-WHAT-THE-100MHZ-VALUES-ARE-061945Z.md) — deterministic, outside the algebra; readout hypothesis rejected by experiment | `reports/v02/` |
 
 ---
