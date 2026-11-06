@@ -89,3 +89,47 @@ the 216 build. I let the board sit **idle for ~4 hours** behind a route while ni
 bitstreams sat on disk. The CO asked *"have we been able to get anything on the board... or is
 this all still sim?"* and the answer was nothing. **Independent work should have run in parallel
 from the first hour.**
+
+---
+
+## 6. ADDENDUM `061920Z` — THE QUATERNION MACHINE, AND AN AUDIT THAT PASSED DIRTY ON SILICON
+
+`scan15.bit` is the **W=16 quaternion** engine — `rd_q` is 128 bits wide: 4 components × 2 ℤ[φ]
+coefficients × 16 bits. This is the full-coordinate form, the one the 7-bit label replaces.
+
+### The strict oracle, rebuilt from first principles
+`silicon/RESULTS.md` claims *"the stream is an exact cyclic rotation of a 120-value simulation
+reference: 1024/1024 samples match, all 120 distinct antipode values, zero out-of-set."*
+I rebuilt that reference from `sim/generated/machine_init.hex` rather than diffing against a
+September capture — comparing a measurement to a previous measurement is one witness, not two.
+⚑ Verified from his data: **`−V[i] == V[119−i]` for 120/120 vertices**, so the antipode map is
+exactly `119−n`.
+⚑ **ENCODING NOTE, measured:** `machine_init.hex` stores **doubled** coordinates, so the 8 integer
+units `±1,±i,±j,±k` appear there as `±2` while the hardware emits them as `±1`. The rule is
+halve-when-all-even. Exactly those 8 mismatched before the rule was applied — 112/120 — which is
+how the convention was identified rather than guessed.
+
+### Result at 50 MHz
+```
+SET   : 120/120 antipodes present, 0 out-of-set, 0 missing
+ORDER : perfect arithmetic scan, delta=1, 1023/1023 transitions
+```
+
+### ⛔⛔ THE FMAX SWEEP, AND WHY "120 DISTINCT" IS NOT A TEST
+| clock | distinct | out-of-set | missing | order | verdict |
+|---:|---:|---:|---:|---:|---|
+| 50 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 83 MHz | 106 | 72 | 86 | n/a | FAIL |
+| 100 MHz | **120** | **119** | **119** | n/a | FAIL |
+
+⇒⇒ **AT 100 MHz THE DESIGN IS COMPLETELY BROKEN AND STILL EMITS EXACTLY 120 DISTINCT VALUES.**
+My first check counted distinct values only. It would have declared a 3.3× fmax improvement that
+does not exist. **The set must be checked for membership and the order for sequence; cardinality
+alone is an audit that passes dirty**, and here it is demonstrated on live silicon instead of
+argued. Same class of error as reading `8` on a clean build (`030936Z`).
+
+⇒ **MEASURED fmax for single-cycle `scan15`: between 50 and 83 MHz**, against the documented
+~30 MHz / ~33.6 ns critical path. Narrowing sweep running at 55/62/66/71/76 MHz.
+⚠ The doc's number came from a clock-sweep where *"the last fully-clean point is the functional
+fmax"*; mine is the same method with a stricter correctness test, on this part, tonight. I am not
+calling their number wrong — I am reporting what this board does now.

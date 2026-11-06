@@ -21,7 +21,10 @@
 # PL0_REF_CTRL @ 0xFF5E00C0 : bit24 CLKACT · [21:16] DIVISOR1 · [13:8] DIVISOR0 · [2:0] SRCSEL
 # field layout confirmed against silicon/scripts/rdclk.tcl, not just arithmetic.
 set want [expr {[info exists ::env(PLMHZ)] ? $::env(PLMHZ) : 100}]
-array set DIVS { 100 {10 1}  50 {20 1}  25 {40 1}  20 {50 1}  10 {100 1}  5 {50 4} }
+# PL = IOPLL(1000) / DIVISOR0 / DIVISOR1. Extended 061920Z for the fmax sweep.
+array set DIVS { 125 {8 1}  111 {9 1}  100 {10 1}  90 {11 1}  83 {12 1}  76 {13 1} \
+                  71 {14 1}  66 {15 1}  62 {16 1}  58 {17 1}  55 {18 1}  52 {19 1} \
+                  50 {20 1}  40 {25 1}  33 {30 1}  25 {40 1}  20 {50 1}  10 {100 1}  5 {50 4} }
 if {![info exists DIVS($want)]} { error "PLMHZ must be one of [lsort -integer [array names DIVS]], got $want" }
 lassign $DIVS($want) d0 d1
 set val [expr {(1<<24) | ($d1<<16) | ($d0<<8)}]
