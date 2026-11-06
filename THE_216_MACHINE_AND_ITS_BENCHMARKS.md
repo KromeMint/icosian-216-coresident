@@ -794,3 +794,87 @@ matching one identifies the phase. The uncontrolled T costs the phase, not the v
 
 ⇒ The fault-injection control is the one that matters: **the undiscriminating population
 passed while a real fault was present.** That is what the split reporting exists to stop.
+
+---
+
+# PART 9 — INJECTION: MEASURED, AND WHY IT IS SIX CELLS AND NOT THIRTY-SIX
+
+**Stamped `061500Z NOV 26`.** CO directive `061320Z`: *"Don't enlarge the native operation
+because the machine has grown. Let existing geometry carry the consequence."* Target: **one
+selected plate · one of 120 local nodes · one post-tick override.**
+
+## 9.1 The 128-vs-7 question, settled
+
+The 7-bit label is an **EXACT** encoding of a native icosian state, not an approximation. The
+tick `C(q) = g5*q*g6` is norm-preserving, so a carrier state never leaves the unit shell, and
+its full ℤ[φ] coordinates are recoverable from the shared 120-entry table (9 × 16-bit words,
+`sim/generated/machine_init.hex`, 5,520 B). **Injecting a new label IS a quaternion change.**
+⛔ MY ERROR, corrected by the CO: I tested closure of the 120 under ADDITION (2,400/14,400
+inside) and concluded sums were inexpressible. Wrong test — **φ·q is one of the 120 for 0/120
+vertices.** The 120 are the ANGULAR shell; φ^k is RADIAL. Multiplication is a relabel
+(14,400/14,400 closed) plus an exponent ADD; `φ·(a,b) = (b,a+b)` is **one add**.
+⛔ And the table is **NOT instantiated on-chip** — `LUT as Memory 0`, `BRAM 0`. Recovery is a
+HOST-side table lookup, which costs nothing in fabric and is correct for a readout path.
+
+## 9.2 THE WRITE STYLE, MEASURED AT ONE CELL (720 nodes, OOC, xck26)
+
+| arm | CLB LUT | FF | CARRY8 | Δ LUT |
+|---|---:|---:|---:|---:|
+| A baseline `cell6_4` | 1,402 | 5,089 | 0 | — |
+| B variable part-select (September's form) | 11,753 | 5,089 | **2** | **+10,351** |
+| C **one-hot, constant index** | 4,659 | 5,089 | 0 | **+3,257** |
+
+⇒ **The one-hot is 3.18× cheaper and imports no adder** (B's 2 CARRY8 is the index add).
+FF identical in all three ⇒ the override adds no state, which is the correct signature.
+⛔ This is `040310Z` at the exact point it mattered: on `golden_machine_const` a constant-index
+loop replaced by a variable index cost **+13,574 LUT** while the port I was busy pricing cost
+755 — **18× off in WHICH QUESTION MATTERED.** Price the write style before the port.
+
+## 9.3 WHY SIX INJECTABLE CELLS — COVERAGE MEASURED, NOT ARGUED
+
+Write-anywhere does **not** fit: 36 one-hot cells = 36 × 4,659 = **167,724 LUT = 143% of the
+part** (variable-index would be 361%). So `HAS_INJ` is a **compile-time parameter**, and
+coverage was measured against the A+B orbit structure (612 orbits: 540×30, 36×90, 36×180):
+
+| injectable cells | Δ LUT | % part | orbits reached | nodes reachable |
+|---|---:|---:|---:|---:|
+| 1 (blk0,cell0) | 3,257 | 45.9% | 198 / 612 | 12,420 (47.9%) |
+| 2 | 6,514 | 48.7% | 288 | 16,200 (62.5%) |
+| 3 | 9,771 | 51.4% | 396 | 19,440 (75.0%) |
+| **6, diagonal (blk b → cell b)** | **19,542** | **59.8%** | **612 / 612** | **25,920 (100%)** |
+
+⚑ Placement matters: `(0,0)+(3,3)` spread reaches 66.7% where `(0,0)+(0,1)` same-block reaches
+58.3%. ⚑ **One cell already reaches 36/36 of the 180-cycles (100%)** — which also breaks the
+§8.4 phase degeneracy, since an injected value on a 180-cycle is plate-distinguishing where the
+baked seed is plate-constant.
+⇒ At six cells **every orbit passes through an injectable site**, so any value can be placed at
+any of the 25,920 nodes by choosing the site and the tick count. Geometry carries it.
+
+## 9.4 MEASURED TOP, OOC — and the prediction landed within 3 LUT
+
+| | baseline A+B | **injectable A+B** |
+|---|---:|---:|
+| CLB LUTs | 50,570 | **70,115 (59.87%)** |
+| CLB Registers | 183,253 | **183,253** identical |
+| F7 / F8 Muxes | 21,168 / 10,584 | **21,168 / 10,584** identical |
+| CARRY8 · DSP · BRAM · SRL | 0 | **0 · 0 · 0 · 0** |
+
+`GATE_FF_COUNT 183,253 / 181,440 = 1.0100` ⇒ **nothing pruned, all 25,920 nodes present.**
+Δ = **+19,545 LUT measured vs +19,542 predicted** (6 × 3,257). ⚑ The prediction held because it
+came from a measurement at one cell, not an estimate — the same quantity I was 5× low on at
+`040310Z`.
+
+## 9.5 ⛔ A BUG THAT ALL FOUR GATES WOULD HAVE PASSED
+
+Generating the board wrapper through `puts $fh` from a python rewrite put **literal
+backslashes** in the output: `wire \[2:0] sel_blk` is an **escaped identifier named "[2:0]"**,
+silently making every 3- and 7-bit control a **1-bit wire**. The engine would be intact, so
+**FF count, SRL, DSP and WNS would all have passed** while the readout could only ever reach
+block 0, plate 0, slots 0–1. Caught at 75 s by reading the generated file; would have cost a
+90-minute route.
+⇒ Cause: **three escaping layers** (python string → Tcl `"` → file). The already-shipped
+`top_216ab.sv` is **CLEAN** (verified: `wire [2:0] …`, 0 backslashes) because it was written
+through a quoted bash heredoc, one layer fewer.
+⇒ **FIX: the wrapper is now a real file on disk (`tcl/top_216inj.sv`), added with `add_files`.
+Generate source through ONE layer, or not at all. A generated file is only as trustworthy as
+the last time something read it back.**

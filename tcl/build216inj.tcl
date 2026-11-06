@@ -1,0 +1,107 @@
+# ring216_inj (A+B CORESIDENT) -> KV260 BITSTREAM.
+#
+# Adapted from plate1/build216tap8.tcl, which copied sim144/build216.tcl, which copied
+# silicon/scripts/build_coresident.tcl. PS-only BD for clock/reset, VIO for the console,
+# NO ILA. Same lineage, different engine and a different readout.
+#
+# ⇒⇒ WHAT IS DIFFERENT FROM tap8, AND IT IS THE POINT:
+#    tap8 emits ONE 32-BIT VERDICT from 8 fixed taps. This builds the ADDRESSED readout --
+#    the staged 120:1 that costs 183,253 FF and 21,168 F7 / 10,584 F8 muxes -- because the
+#    A+B machine's claim is CORESIDENCY: one state, many views. A fixed tap cannot
+#    demonstrate that. The console selects (blk, cell, plate, slot) and reads the 7-bit
+#    label at that coordinate, which is how you show A and B are both live on ONE state.
+#
+# ⚠ ring216_inj HAS NO RESET PORT. clk + enable only; it self-seeds from FF INIT (the
+#   reset-independent power-up one-shot carried from sieve72_core.sv). Do not invent a rst.
+#
+# ⚠ VIO INDEX-0 DUMMY PROBES, BOTH DIRECTIONS. The Xilinx VIO index-0 width bug synthesized
+#   a 4-bit probe_out0 as 1-bit. Every real signal sits at index >= 1. Carried from
+#   manip_top.sv and manip216_top.sv; this is a real bug, not superstition.
+#
+# ⚠ PLFREQ DEFAULTS TO 100 MHz. Post-route fmax on this design is 309.2 MHz (WNS +1.766 at
+#   5.000 ns OOC), so the board clock is NOT the binding constraint. Override with PLFREQ.
+#
+# EN3/EN4 select the organization, and all three modes are worth building:
+#   EN3=1 EN4=1  -> A+B coresident  (the headline: 50,538 LUT / 183,253 FF / 309.2 MHz)
+#   EN3=1 EN4=0  -> A alone, 36 groups of 6
+#   EN3=0 EN4=1  -> B alone, 6 groups of 36
+# Override with ABMODE=ab|a|b. Project name carries the mode so builds do not collide.
+set here [file normalize [file dirname [info script]]]
+source [file join $here .. .. icosian-lattice-computer silicon scripts common.tcl]
+set part xck26-sfvc784-2LV-c
+set mode   [expr {[info exists ::env(ABMODE)] ? $::env(ABMODE) : "ab"}]
+set plfreq [expr {[info exists ::env(PLFREQ)] ? $::env(PLFREQ) : 100}]
+switch -- $mode {
+  ab { set en3 1 ; set en4 1 }
+  a  { set en3 1 ; set en4 0 }
+  b  { set en3 0 ; set en4 1 }
+  default { error "ABMODE must be ab|a|b, got '$mode'" }
+}
+set proj [file join $vivado_root ico216inj_${mode}_proj]
+puts "PROG: mode=$mode  EN3=$en3 EN4=$en4  PLFREQ=$plfreq  part=$part"
+
+file delete -force $proj
+create_project ico216inj_$mode $proj -part $part
+set_property board_part xilinx.com:kv260_som:part0:2.0 [current_project]
+add_files -norecurse [list $here/cell6_inj.sv $here/ring36_inj.sv $here/ring216_inj.sv]
+
+# ---- VIO: 6 probe_out (dummy, enable, blk, cell, plate, slot), 2 probe_in (dummy, rd_q)
+puts "PROG: VIO -- out: dummy1 en1 blk3 cell3 plate3 slot7 | injen1 injblk3 injplate3 injslot7 injval7"
+puts "PROG:        in : dummy1 rd_q7.   NO ILA.  Dummy probes at index 0 BOTH directions (Xilinx width bug)."
+create_ip -name vio -vendor xilinx.com -library ip -version 3.0 -module_name vio_0
+set_property -dict [list \
+  CONFIG.C_NUM_PROBE_OUT {11} CONFIG.C_NUM_PROBE_IN {2} \
+  CONFIG.C_PROBE_OUT0_WIDTH {1} CONFIG.C_PROBE_OUT1_WIDTH {1} \
+  CONFIG.C_PROBE_OUT2_WIDTH {3} CONFIG.C_PROBE_OUT3_WIDTH {3} \
+  CONFIG.C_PROBE_OUT4_WIDTH {3} CONFIG.C_PROBE_OUT5_WIDTH {7} \
+  CONFIG.C_PROBE_OUT6_WIDTH {1} CONFIG.C_PROBE_OUT7_WIDTH {3} \
+  CONFIG.C_PROBE_OUT8_WIDTH {3} CONFIG.C_PROBE_OUT9_WIDTH {7} \
+  CONFIG.C_PROBE_OUT10_WIDTH {7} \
+  CONFIG.C_PROBE_IN0_WIDTH  {1} CONFIG.C_PROBE_IN1_WIDTH  {7} \
+  CONFIG.C_PROBE_OUT1_INIT_VAL {0x1} ] [get_ips vio_0]
+set_property generate_synth_checkpoint false [get_files vio_0.xci]
+generate_target all [get_files vio_0.xci]
+
+puts "PROG: PS-only BD (clock/reset source), PL0 at $plfreq MHz"
+create_bd_design bd
+set ps [create_bd_cell -type ip -vlnv [get_ipdefs -all *zynq_ultra_ps_e:3.5 -quiet] ps]
+set_property -dict [list CONFIG.PSU__FPGA_PL0_ENABLE {1} \
+  CONFIG.PSU__CRL_APB__PL0_REF_CTRL__FREQMHZ $plfreq CONFIG.PSU__USE__FABRIC__RST {1} \
+  CONFIG.PSU__USE__M_AXI_GP0 {0} CONFIG.PSU__USE__M_AXI_GP2 {0}] $ps
+create_bd_port -dir O -type clk pl_clk0
+connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_ports pl_clk0]
+create_bd_port -dir O -type rst pl_resetn0
+connect_bd_net [get_bd_pins ps/pl_resetn0] [get_bd_ports pl_resetn0]
+assign_bd_address -quiet
+validate_bd_design
+save_bd_design
+make_wrapper -files [get_files bd.bd] -top
+add_files -norecurse [file join $proj ico216inj_${mode}.gen sources_1 bd bd hdl bd_wrapper.v]
+
+puts "PROG: top wrapper -- read from disk, NOT generated through Tcl puts."
+# ⛔ 061455Z: generating this through `puts $fh` put LITERAL BACKSLASHES in the output --
+#   `wire \\[2:0] sel_blk` is an ESCAPED IDENTIFIER named "[2:0]", silently making every
+#   3- and 7-bit control a 1-BIT WIRE. Two layers of escaping (python -> Tcl -> file).
+#   The wrapper now lives on disk as a real file. One layer, no escaping, greppable.
+if {![file exists $here/top_216inj.sv]} { error "MISSING $here/top_216inj.sv" }
+add_files -norecurse $here/top_216inj.sv
+set_property top top_216inj [current_fileset]
+
+puts "PROG: synth + impl + bitstream (maxThreads 1 -- protects the CO's desktop)"
+set_param general.maxThreads 1
+launch_runs synth_1 -jobs 1
+wait_on_run synth_1
+if {[get_property PROGRESS [get_runs synth_1]] != "100%"} { error "SYNTH FAILED mode=$mode" }
+launch_runs impl_1 -to_step write_bitstream -jobs 1
+wait_on_run impl_1
+if {[get_property PROGRESS [get_runs impl_1]] != "100%"} { error "IMPL FAILED mode=$mode" }
+set rd [get_property DIRECTORY [get_runs impl_1]]
+open_run impl_1
+puts "GATE_FF_COUNT    [llength [get_cells -hier -filter {PRIMITIVE_GROUP==REGISTER}]]"
+puts "GATE_FF_REQUIRED 181440"
+puts "GATE_SRL_COUNT   [llength [get_cells -hier -filter {PRIMITIVE_SUBGROUP==SRL}]]"
+puts "GATE_DSP_COUNT   [llength [get_cells -hier -filter {PRIMITIVE_GROUP==DSP}]]"
+puts "WNS [get_property SLACK [get_timing_paths -delay_type max]]"
+report_utilization -file $rd/top_216inj_${mode}_util.rpt
+puts "BIT $rd/top_216inj.bit"
+puts "=== BUILD216AB DONE mode=$mode ==="
