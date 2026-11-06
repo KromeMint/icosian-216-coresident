@@ -62,11 +62,42 @@ addressed write — 36 injectable cells is 143% of the part.
       99, 102 and 119 each appear exactly ONCE (99 natively at gp=99 slot=0, which is NOT an
       injectable site, so no collision). Occurrence count must go 1 → 2; that is the smoke test.
       The rigorous test is the full predicted-state match in `check_silicon.py --inject GP SLOT VAL`.
-- [ ] **T6 — FULL PRIME BENCHMARK SUITE on the chip.** Both arms, with controls, including a
-      NEGATIVE control that must fire. ⛔ The published 0 FN / 0 FP is **BPSW's, not the fold's**
-      — the fold is one-sided: FN=0 always (identity), FP=25 at 2e5 (Fibonacci pseudoprimes).
-      Quote the fold's own numbers as measured here, and say which arm produced each figure.
-      ⛔ Energy/throughput: say NOT MEASURED unless measured. The PL runs at 5 MHz.
+- [ ] **T6 — FULL PRIME BENCHMARK SUITE on the chip.** `ring216_inj` has **no primality logic**
+      — it is a transport engine. The prime machines are separate, already-proven bitstreams.
+      **THE PROCEDURE IS IN THE REPO, FOUND `061530Z` by following his hint. Do not invent one.**
+
+      ⇒ **ORACLE, from `silicon/rtl/RECURRENCE_SIEVE_ON_SILICON.md` (`142247Z SEP 26`):**
+        `sieve_recur`, window [2,8642), filter 2,3,5,7,11,13 →
+        **`count = 1664`, checksum `0x086f`, `done = 1`** — bit-exact to sim AND an independent
+        oracle. 1,413 LUT (1.21%) · 2,152 regs · 1 BRAM · 0 DSP · **289 ticks** (window = ticks).
+        0 false negatives; keeps 1664 of 8640 (19%); yield 64.7%; 5.19× reduction.
+
+      ⇒ **STEPS:**
+        1. `PLMHZ=25 xsdb tcl/setpl.tcl` — ⛔⛔ **`sieve_recur` fmax is ~38 MHz** (met at 25 MHz,
+           WNS +13.88). **I set the PL to 100 MHz for the 216; programming the sieve at 100 MHz
+           violates its timing and yields wrong numbers that look real.** The PL clock is
+           PER-BITSTREAM: 100 MHz for `top_216inj`, 25 MHz for `sieve_recur`.
+        2. Program `silicon/bitstream/sieve_recur.bit` with its `sieve_recur.ltx` probe file.
+        3. `CSVOUT=… xsdb/vivado silicon/scripts/capture_only.tcl` — the proven ILA capture.
+           ⚑ It sets **`PARAM.FREQUENCY 1000000` (TCK = 1 MHz)**, which is September's universal
+           answer to the TCK-below-fabric-clock rule. Use it for every ILA capture.
+        4. Verify **count=1664 / chk=0x086f / done=1**. Anything else is a real discrepancy.
+        5. **NEGATIVE CONTROL that must fire:** run a SHORTER window (fewer ticks) and the count
+           must come out LOWER. If the count is 1664 regardless of ticks, it is a baked constant
+           and the measurement is a ritual.
+        6. Then the other arms for comparison: `sieve72.bit` (spatial, capped at 8,640),
+           `scan15*.bit` (the three fmax variants: ~30 / ~56 / ~90 MHz).
+
+      ⛔ **HONESTY CONSTRAINTS, all already tripped once in the record:**
+        · `silicon/BENCHMARK_RESULTS.md` is **SIMULATION** — its own header says "current
+          simulation state". π(10⁸)=5,761,455 and that whole battery are SIM. Never cite them as
+          chip results. `silicon/RESULTS.md` is the silicon ledger.
+        · The published **0 FN / 0 FP is BPSW's, not the fold's.** The fold is one-sided: FN=0
+          always (it is an identity), FP=25 at 2e5 (Fibonacci pseudoprimes). The 78,498/78,498
+          figure comes from `native_prime_stack.py` adding a base-2 Fermat companion.
+        · Power 2.509 W is a **VECTORLESS ESTIMATE, not a wattmeter** — the doc says so itself.
+          Candidates/J figures inherit that. Say so every time.
+        · Name which bitstream and which clock produced every number.
 - [ ] **T7 — REPORTS AND PUSH.** `reports/vNN/` (never overwrite), `MILESTONES/Mnn-*.md`
       (append-only), `README.md` = current state + a log linking every prior milestone, plus a
       `.md` write-up on his Desktop. ⛔ No force-push, no rebase, no amend-after-push.
