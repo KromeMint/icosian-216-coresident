@@ -91,6 +91,13 @@ I repeated RPLL/5 at the identical clock and bitstream. It does not reproduce:
 | 1 | **1** | **1** | **yes** | **CLEAN** |
 | 2 | 165 | 11,487 | no | RUNAWAY |
 | 3 | 168 | 64,991 | no | RUNAWAY |
+| 4 | 163 | 36,071 | no | RUNAWAY |
+| 5 | 158 | 27,950 | no | RUNAWAY |
+| 6 | 157 | 23,983 | no | RUNAWAY |
+
+⇒ **1 CLEAN in 6 runs — a ~17% clean rate at a fixed clock and bitstream.** The reading I
+reported as a finding was the 1-in-6. Had the repeat executed first I would never have called it
+a band.
 
 ⚑ And run 1's single out-of-set value was **`00000000000000000000000000000000`** — an all-zero
 word, i.e. **one dropped sample**. So run 1 was effectively a clean pass, and run 2 at the same
