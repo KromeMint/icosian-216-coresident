@@ -305,3 +305,45 @@ Bridge between the two findings, stated as the relation it is:
 So right-H6 rotation commutes with the sheet-return operation itself. **The right-H6
 symmetry and the longer sheet-return cycles are compatible operations in the same machine.
 Not identical. Compatible.**
+
+## 4f. THIRD CORRECTION — H6 alignment also redistributes REACH (OBSERVED, `061330Z`)
+
+Found while writing `analysis/verify_216.py`, which runs every check from one script against
+either seam set. **H6 alignment changes the reach families, which I never checked when I
+claimed "changes nothing":**
+
+```
+                 clock-orbit SEAM4                        whole-H6 SEAM4
+  MODE A    (1,1,1):216 (1,1,6):216 (6,6,1):36 (6,6,6):36   IDENTICAL
+  MODE B    (1,1,1):216 (1,6,6):432 (6,1,1):216          -> (1,1,1):216 (1,6,6):216
+                                                             (6,1,1):216 (6,6,6):216
+  MODE A+B  (1,6,6):324 (6,1,1):216 (6,6,1):36 (6,6,6):36 -> (1,6,6):216 (6,1,1):216
+                                                             (6,6,1):36  (6,6,6):144
+```
+
+**Mode B goes from three reach classes to four, each exactly 216, gaining a `(6,6,6)`
+machine-spanning family the clock-orbit version does not have at all.** A+B's
+machine-spanning family goes **36 -> 144, a 4x increase.**
+
+⇒ DERIVED: whole-H6 seams give mode B **one family per carrier loop, evenly** — the
+structure I had reported as B's signature without knowing it depended on the seam choice.
+
+⛔ **This is the THIRD thing my "changes nothing" was wrong about.** It held for order,
+cycle census, node share, sheet-return order and the H30 projection — five invariants I
+checked — and I generalised from those five to *all* properties. It failed for right-H6
+equivariance (§4b) and now for reach distribution. **Checking five invariants is not
+checking the object.** Name the axis you measured.
+
+## 7b. Reproducibility — the script now exists
+
+Every mathematical claim in §1-§6 is reproduced by **`analysis/verify_216.py`**, which reads
+only the model tables (hashes in `checkpoints/PROVENANCE.md`) and runs all eight checks for
+all three modes against either seam set:
+
+```bash
+  python3 analysis/verify_216.py                                   # whole-H6 seams
+  python3 analysis/verify_216.py --seams /path/to/seams4.json      # the clock-orbit control
+```
+
+⚠ Until `061330Z` these results came from shell heredocs that were not saved. The reporting
+contract asked for script paths and I had none. That is now fixed.
