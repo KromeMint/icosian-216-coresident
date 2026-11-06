@@ -59,6 +59,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M05 | `061945Z NOV 26` | [what the 100 MHz values are](MILESTONES/M05-WHAT-THE-100MHZ-VALUES-ARE-061945Z.md) — deterministic, outside the algebra; readout hypothesis rejected by experiment | `reports/v02/` |
 
 ---
 
@@ -75,8 +76,12 @@ Each of these cost real time tonight and is recorded so it costs nothing next ti
   100 MHz the 216 wants produces plausible-looking wrong numbers.
 - ⛔ **A `.bit` carries no statement of its own timing requirement.** The operating point lives in
   the repo, never in the silicon. There is no readback that says "this design wants ≤38 MHz."
-- ⛔ **Cardinality is not correctness.** At 100 MHz `scan15` is completely broken and still emits
-  exactly 120 distinct values, 119 of them out-of-set. Check set *membership* and stream *order*.
+- ⛔ **Cardinality is not correctness.** At 100 MHz `scan15` is broken and still emits exactly 120
+  distinct values, 119 out-of-set. Check set *membership* and stream *order*.
+- ⛔ **"Out-of-set" is a symptom, not a diagnosis.** Before calling silicon broken, run all four:
+  is it **deterministic** (periodicity ⇒ not metastability), does it **preserve the golden norm**
+  (⇒ still in the algebra), is it **closed under the group ops** (⇒ a sheet/phase/scale), and
+  **run fast / read slow** (⇒ compute fault vs readout fault). See M05.
 - ⛔ **`write_bitstream` is not gated on slack.** Vivado will hand you a timing-violating bitstream
   with every resource gate passing clean. `tcl/build216inj.tcl` now hard-errors on WNS/WHS < 0.
 - ⛔ **A VIO commit is milliseconds — millions of cycles.** Nothing the host asserts can last one
