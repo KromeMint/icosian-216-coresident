@@ -148,3 +148,34 @@ more than doubles its own ~30 MHz figure.
 ⚠ The doc's number came from a clock-sweep where *"the last fully-clean point is the functional
 fmax"*; mine is the same method with a stricter correctness test, on this part, tonight. I am not
 calling their number wrong — I am reporting what this board does now.
+
+---
+
+## 7. `061930Z` — THE 216 ROUTE AT 100 MHz DID NOT CONVERGE. KILLED AND RELAXED.
+
+**Attempt 1, `top_216inj` @ PLFREQ=100 (10.00 ns):** killed after ~4 h 20 m of CPU.
+Evidence kept, not deleted: `reports/v02/216inj_100MHz_ATTEMPT1_FAILED_route.log` and
+`..._FAILED_timing.txt`.
+
+```
+7 global routing iterations attempted
+WNS frozen at -0.553 ns across iterations 2 and 3   (TNS -15.638, WHS -0.069, THS -12.259)
+overlaps RISING at the end: 21,638 -> 30,376
+```
+
+⇒ **DIAGNOSIS: over-constrained, not broken.** −0.553 ns on a 10 ns target means the design
+closes near **90 MHz**. The router was spending every iteration trading congestion for 0.5 ns it
+was never going to find. Static WNS across two full iterations with rising overlaps is the signal
+to stop, not to wait.
+
+⇒ **DECISION: relax the constraint, do not shrink the machine.** The fabric clock is mine to set
+(`setpl.tcl`), and the only hard lower bound is JTAG TCK for the debug hub. I will run this at
+50–66 MHz regardless, so a design closed at 83 MHz has margin to spare. **Attempt 2 is
+PLFREQ=83 → 12.05 ns**, which also gives the router slack and should converge far faster.
+⛔ I did NOT cut injectable cells or change the organization to buy timing. The machine is the
+deliverable; the clock constraint is a knob.
+
+⚑ **AND THE GATE IS NOW REAL:** `write_bitstream` is **not** gated on slack in Vivado — attempt 1
+would have produced a `.bit` with all four resource gates passing clean and timing violated.
+`build216inj.tcl` now hard-errors on `WNS < 0` or `WHS < 0`. Attempt 1 predates the gate; attempt
+2 cannot pass dirty.

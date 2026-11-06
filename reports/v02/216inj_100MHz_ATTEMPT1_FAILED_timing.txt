@@ -1,0 +1,2 @@
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=-0.553 | TNS=-15.638| WHS=-0.069 | THS=-12.259|
+global iterations attempted: 7
