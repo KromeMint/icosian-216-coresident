@@ -21,10 +21,25 @@ addressed write — 36 injectable cells is 143% of the part.
 - [ ] **T1 — GATES.** `build216inj.tcl` finishes. FF vs 181,440 (ratio ≥ 1.0, or it PRUNED),
       SRL == 0, DSP == 0, WNS > 0, hold closed (WHS ≥ 0, THS == 0).
       ⛔ If a gate fails, STOP and fix. Do not program a build that failed a gate.
-- [ ] **T2 — PROGRAM THE FABRIC.** `bringup.tcl` first (PS-PL isolation + PL clock; PL clock
-      measured 5.000 MHz = IOPLL 1000.0 / 50 / 4 — the board RUNS 5 MHz, the BD CONSTRAINS 100).
-      Then `tcl/hw_console.tcl` with `HWMODE=probes BIT=…` to discover probe names.
-      ⛔ Never guess Vivado's generated probe names.
+- [ ] **T2 — PROGRAM THE FABRIC.** Exact order, from HIS bring-up notes in `silicon/RESULTS.md`:
+      1. `xsdb silicon/scripts/bringup.tcl` — **PS-PL isolation is the wall.** His words: *"a
+         stock boot that loads no PL leaves the PS-PL isolation up, so a JTAG-loaded fabric gets
+         NO CLOCK — 'clock enabled in a register' ≠ 'clock in the fabric.'"*
+      2. `PLMHZ=100 xsdb tcl/setpl.tcl` — **DONE `061515Z`, verified: PL0 = `0x01010A00`,
+         99.999 MHz, margin 6.7× over TCK.**
+         ⛔⛔ **WHY THIS IS NOT OPTIONAL:** his note says *"keep JTAG TCK below the fabric clock
+         for the debug hub."* `bringup.tcl` leaves PL0 at **5.000 MHz** and Vivado's default TCK
+         is **15 MHz** — TCK above the fabric clock **breaks the debug hub, which is how the VIO
+         is driven**, and nothing about the failure looks like a clock problem. The build closes
+         at the 100 MHz constraint (WNS +3.016), so raise the clock rather than crawl the JTAG.
+      3. `HWMODE=probes BIT=… xsdb/vivado tcl/hw_console.tcl` — discover probe names.
+         ⛔ Never guess Vivado's generated probe names. Expect `INJECTION_CAPABLE 1`; if it
+         prints 0 you are pointed at `top_216ab.bit`, the no-injection control.
+      ⚠ If hw_server cannot see the cable: his note says unbind FT4232H **interface 0** from the
+      kernel `ftdi_sio` driver and grant libusb access. (Not needed so far — the chain enumerated
+      with `ftdi_sio` bound and `/dev/ttyUSB0-3` present.)
+      ⚠ Assert the REGISTER readback, not the derived MHz: `PS_REF_CLK` is 33.3333… so 100 MHz
+      computes as 99.999, and a 0.001 tolerance failed on a perfectly-set clock.
 - [ ] **T3 — SEED + ADDRESSING**, `enable=0`. `analysis/check_silicon.py` splits slots 0–1
       (plate-DISCRIMINATING) from 2–119 (plate-constant, identical on every plate).
       ⛔ A pass on the undiscriminating population alone is NOT a pass — a fault was measured

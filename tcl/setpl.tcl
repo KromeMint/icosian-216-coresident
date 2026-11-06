@@ -1,0 +1,61 @@
+# setpl.tcl -- set and VERIFY the KV260 PL clock, for xsdb.
+#
+#   PLMHZ=100 xsdb tcl/setpl.tcl
+#
+# ⛔⛔ WHY THIS EXISTS, and it is the thing that would have cost the night:
+#   `silicon/RESULTS.md` bring-up notes, in his own words:
+#     "keep JTAG TCK below the fabric clock for the debug hub"
+#   `bringup.tcl` sets PL0 to 0x01043200 = IOPLL 1000.0 / 50 / 4 = **5.000 MHz** (measured
+#   061354Z). Vivado's default JTAG TCK is 15 MHz. **TCK ABOVE THE FABRIC CLOCK BREAKS THE
+#   DEBUG HUB — which is exactly how the VIO is driven.** A 5 MHz fabric with 15 MHz TCK is
+#   a VIO that reads garbage or not at all, and nothing about it looks like a clock problem.
+#
+#   The A+B build closes with WNS +3.016 against the 100 MHz (10 ns) constraint, so raising
+#   the PL clock to 100 MHz is both safe and 6.7x above default TCK. That is the fix.
+#   The other fix -- lowering TCK -- is slower and makes a 25,920-node sweep crawl.
+#
+# ⛔ And the first wall, also his note: "PS-PL isolation is the wall. A stock boot that loads
+#   no PL leaves the PS-PL isolation up, so a JTAG-loaded fabric gets NO CLOCK -- 'clock
+#   enabled in a register' != 'clock in the fabric'." Run `bringup.tcl` FIRST.
+#
+# PL0_REF_CTRL @ 0xFF5E00C0 : bit24 CLKACT · [21:16] DIVISOR1 · [13:8] DIVISOR0 · [2:0] SRCSEL
+# field layout confirmed against silicon/scripts/rdclk.tcl, not just arithmetic.
+set want [expr {[info exists ::env(PLMHZ)] ? $::env(PLMHZ) : 100}]
+array set DIVS { 100 {10 1}  50 {20 1}  25 {40 1}  20 {50 1}  10 {100 1}  5 {50 4} }
+if {![info exists DIVS($want)]} { error "PLMHZ must be one of [lsort -integer [array names DIVS]], got $want" }
+lassign $DIVS($want) d0 d1
+set val [expr {(1<<24) | ($d1<<16) | ($d0<<8)}]
+
+connect
+targets -set -filter {name =~ "*PSU*"}
+set io [mrd -force -value 0xFF5E0020]
+set fb [expr {($io>>8) & 0x7F}]
+set dv [expr {($io>>16) & 1}]
+set pll [expr {33.333 * $fb / ($dv ? 2 : 1)}]
+puts [format "IOPLL_CTRL 0x%08X  FBDIV %d DIV2 %d  -> IOPLL %.1f MHz" $io $fb $dv $pll]
+
+set before [mrd -force -value 0xFF5E00C0]
+puts [format "PL0 BEFORE 0x%08X -> %.3f MHz" $before \
+  [expr {$pll / (($before>>8)&0x3F) / (($before>>16)&0x3F)}]]
+
+mwr -force 0xFF5E00C0 $val
+after 100
+set after [mrd -force -value 0xFF5E00C0]
+set got [expr {$pll / (($after>>8)&0x3F) / (($after>>16)&0x3F)}]
+puts [format "PL0 AFTER  0x%08X -> %.3f MHz   (wanted %s)" $after $got $want]
+# ⇒ THE REGISTER READBACK IS THE WITNESS. The MHz figure is DERIVED from PS_REF_CLK, which is
+#   33.3333... and written here as 33.333 -- so 100 MHz computes as 99.999. Asserting the
+#   derived value to 0.001 failed on a clock that was set perfectly (061515Z). Assert the
+#   bytes; treat the frequency as an interpretation of them, with a tolerance that reflects
+#   the rounded constant it came from.
+if {$after != $val} { error [format "WRITE DID NOT TAKE: wrote 0x%08X, read 0x%08X" $val $after] }
+if {[expr {abs($got - $want)}] > 0.05} { error "CLOCK MISMATCH: got $got MHz, wanted $want MHz" }
+if {$got <= 15.0} {
+  puts "⚠ FABRIC $got MHz IS AT OR BELOW THE 15 MHz DEFAULT JTAG TCK."
+  puts "  The debug hub needs TCK < fabric clock. Either raise PLMHZ or lower TCK with"
+  puts "  'set_property PARAM.FREQUENCY <hz> \[current_hw_target\]' before open_hw_target."
+} else {
+  puts "OK: fabric $got MHz is above default TCK 15 MHz -- debug hub margin [format %.1f [expr {$got/15.0}]]x"
+}
+puts "SETPL-DONE"
+disconnect
