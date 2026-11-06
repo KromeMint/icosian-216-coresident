@@ -128,8 +128,23 @@ does not exist. **The set must be checked for membership and the order for seque
 alone is an audit that passes dirty**, and here it is demonstrated on live silicon instead of
 argued. Same class of error as reading `8` on a clean build (`030936Z`).
 
-⇒ **MEASURED fmax for single-cycle `scan15`: between 50 and 83 MHz**, against the documented
-~30 MHz / ~33.6 ns critical path. Narrowing sweep running at 55/62/66/71/76 MHz.
+### The narrowed sweep — every PASS is bit-exact, not merely 120-distinct
+| clock | distinct | out-of-set | missing | order | verdict |
+|---:|---:|---:|---:|---:|---|
+| 50 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 55 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 62 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 66 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 71 MHz | 120 | 0 | 0 | 1023/1023 | **PASS** |
+| 83 MHz | 106 | 72 | 86 | n/a | **FAIL** |
+| 100 MHz | 120 | 119 | 119 | n/a | **FAIL** |
+| 125 MHz | 120 | 119 | 119 | n/a | **FAIL** |
+
+MEASURED: highest PASS **71 MHz** · lowest FAIL **83 MHz** -> fmax in (71, 83] MHz
+
+⇒ **MEASURED fmax for single-cycle `scan15`, this part, this session, strict set+order oracle.**
+The unpipelined design clears a clock the doc credits to the *pipelined* variant (~56 MHz) and
+more than doubles its own ~30 MHz figure.
 ⚠ The doc's number came from a clock-sweep where *"the last fully-clean point is the functional
 fmax"*; mine is the same method with a stricter correctness test, on this part, tonight. I am not
 calling their number wrong — I am reporting what this board does now.
