@@ -89,7 +89,10 @@ def plan(DEST, S, inverse=False):
             else:
                 # leaves the cell: the destination plate's slot d is fed by the import bus
                 lane = S[k].index(s)
-                writes[p].append((d, k.lower().replace("seam", "s"), (p, lane)))
+                # ⚑ carry the SOURCE SLOT `s` alongside the lane. The inverse needs it:
+                #   forward is  slot s --bus lane--> slot d, so the inverse is
+                #   slot d --bus lane--> slot s. The DESTINATION of the inverse is `s`.
+                writes[p].append((d, k.lower().replace("seam", "s"), (p, lane, s)))
     if inverse:
         inv = {p: [] for p in range(NPL)}
         for p, ws in writes.items():
@@ -98,13 +101,56 @@ def plan(DEST, S, inverse=False):
                     sp, ss = arg
                     inv[sp].append((ss, "local", (p, d)))
                 else:
-                    inv[p].append((arg[1], kind, (p, d)))
+                    # ⛔⛔ THE BUG THE GATE CAUGHT, and it was mine: this used `arg[1]`,
+                    #   the BUS LANE (0..11), as a destination SLOT (0..119). The gate
+                    #   reported slots 0,1,6,7,8,9 written 3-4x and 29 slots never
+                    #   written -- lane indices colliding in slot space. The correct
+                    #   inverse destination is the forward SOURCE SLOT.
+                    _p, _lane, _src = arg
+                    inv[_p].append((_src, kind, (_p, _lane)))
         writes = inv
     return writes
 
 
+def assert_216_bijection(cellfile, tag):
+    """⛔⛔ THE PER-PLATE GATE IS NECESSARY BUT NOT SUFFICIENT. MEASURED `071415Z`:
+    --inverse PASSED assert_bijection (720/720, every plate writes 0..119 once) and the
+    emitted file is NOT a bijection at 216 scale and NOT C^-1:
+        inv o fwd == identity ?  False
+        agreement with fwd    :  0 of 25,920
+        orbits {1: 5730, 2: 2460, 3: 750, 4: 780, 6: 216, 7: 216, 10: 432, 37: 36, 40: 36}
+    5,730 FIXED POINTS -- a broken permutation.
+    The per-plate check sees only slots WITHIN a cell. It cannot see wrong seam plumbing
+    ACROSS cells, which is where the inverse's error actually lives. So the real gate is
+    the 25,920-node assembly, through the RTL parser, same as the silicon oracle."""
+    import collections
+    sys.path.insert(0, HERE)
+    from perm_from_rtl import build as _b
+    P = _b(cellfile)
+    if any(v is None for v in P):
+        raise SystemExit(f"⛔ 216 GATE FAILED ({tag}): undriven nodes")
+    c = collections.Counter(P)
+    if len(c) != len(P) or max(c.values()) != 1:
+        dup = sum(1 for v in c.values() if v > 1)
+        raise SystemExit(f"⛔ 216 GATE FAILED ({tag}): NOT a bijection on 25,920 -- "
+                         f"{dup} sources read more than once, {len(P)-len(c)} nodes lost")
+    F = [0]*len(P)
+    for d, sr in enumerate(P):
+        F[sr] = d
+    seen = [False]*len(P); orb = collections.Counter()
+    for n in range(len(P)):
+        if seen[n]:
+            continue
+        L, x = 0, n
+        while not seen[x]:
+            seen[x] = True; x = F[x]; L += 1
+        orb[L] += 1
+    print(f"  216 GATE PASS ({tag}): bijection on 25,920, orbits {dict(sorted(orb.items()))}")
+    return orb
+
+
 def assert_bijection(writes, tag):
-    """⛔ THE GATE. This is the whole point of the file."""
+    """⛔ THE PER-PLATE GATE. Necessary, NOT sufficient -- see assert_216_bijection."""
     bad = []
     for p in range(NPL):
         dests = [d for d, _, _ in writes[p]]
@@ -170,7 +216,7 @@ def emit_cell(writes, S, inverse, modname="cell6"):
                 sp, ss = arg
                 A(f"    ns[{(p*120+d)*NB}+:NB] = sq[{(sp*120+ss)*NB}+:NB];")
             else:
-                pp, lane = arg
+                pp, lane = arg[0], arg[1]
                 A(f"    ns[{(p*120+d)*NB}+:NB] = {kind}_in[{(pp*12+lane)*NB}+:NB];")
     A("  end")
     A("  generate if (HAS_INJ) begin : g_inj")
@@ -221,6 +267,8 @@ def main():
         p = os.path.join(a.out, fn)
         open(p, "w").write(txt)
         print(f"  wrote {p}  ({len(txt)} B)")
+        # ⛔ THE REAL GATE, run on the file just written.
+        assert_216_bijection(fn, "INVERSE" if a.inverse else "FORWARD")
     else:
         print("  (no --out given; not writing)")
 
