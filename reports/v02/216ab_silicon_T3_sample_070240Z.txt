@@ -1,0 +1,2 @@
+# hw_console.tcl HWMODE=dump part=xck26 plates=6 slots=120
+# blk cell plate slot rd_q_binary rd_q_dec

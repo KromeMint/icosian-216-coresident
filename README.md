@@ -1,5 +1,12 @@
 # icosian-216-coresident
 
+> ⛔⛔ **READ [M09](MILESTONES/M09-SILICON-FOUND-SEAM3-IS-HALF-DEAD-070250Z.md) FIRST.** A full
+> 25,920-coordinate silicon dump found that **SEAM3's import is dead code on 6 of 12 slots per
+> plate** — `s3_in` and `s4_in` write the same six `ns[]` slots in one `always_comb` and the later
+> `s4_in` wins. Organization A is **half-wired in the built hardware.** The resource measurements
+> stand; the *functional* coresidency claim does not, and every orbit result from `verify_216.py`
+> describes the JSON model rather than the silicon.
+
 The 216-plate icosian machine: four coresident seam levels, string quaternions carried by
 pointer, golden arithmetic, **0 DSP everywhere** — plus the silicon benchmark suite measured on
 an AMD Kria KV260 (`xck26-sfvc784-2LV-c`).
@@ -59,6 +66,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M09 | `070250Z NOV 26` | ⛔ [**SILICON FOUND SEAM3's IMPORT IS DEAD** on 6 of 12 slots](MILESTONES/M09-SILICON-FOUND-SEAM3-IS-HALF-DEAD-070250Z.md) — organization A is half-wired. Qualifies the coresidency claim. No gate could see it. | `reports/v02/` |
 | M08 | `070130Z NOV 26` | [the 216 routes; the free tick pays in HOLD](MILESTONES/M08-THE-FREE-TICK-PAYS-IN-HOLD-070130Z.md) — setup MET +0.308, hold short 56 ps on 116/367k. `Logic Levels: 0` is why. **Not programmed.** | `reports/v02/` |
 | M07 | `062000Z NOV 26` | [213 MHz is BIMODAL, not a band](MILESTONES/M07-OPERABLE-BANDS-NOT-AN-FMAX-062000Z.md) — §8 corrects this file's own headline: 1 clean / 2 runaway at the same clock. **M04's fmax STANDS.** | `reports/v02/` |
 | M06 | `061950Z NOV 26` | [how the 100 MHz numbers go wrong](MILESTONES/M06-HOW-THE-NUMBERS-GO-WRONG-061950Z.md) — the normalize cascade fired ZERO times; `s = 1+2×15 = 31` exactly. The radius ran away, not the geometry | `reports/v02/` |

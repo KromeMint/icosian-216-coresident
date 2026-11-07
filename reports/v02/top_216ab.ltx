@@ -1,0 +1,241 @@
+{
+    "ltx_root": {
+        "version": 4,
+        "minor": 0,
+        "ltx_data": [
+            {
+                "name": "EDA_PROBESET",
+                "active": true,
+                "debug_cores": [
+                    {
+                        "type": "XSDB_V3",
+                        "name": "dbg_hub",
+                        "spec": "labtools_xsdbm_v3",
+                        "clk_input_freq_hz": "96974396"
+                    },
+                    {
+                        "type": "VIO_V2",
+                        "name": "u_vio",
+                        "spec": "labtools_vio_v3",
+                        "ipName": "vio",
+                        "core_location": {
+                            "user_chain": 1,
+                            "slave_index": 0,
+                            "bscan_switch_index": 0
+                        },
+                        "uuid": "407D14E81CC958EF8C2E354D7BF170FD",
+                        "pins": [
+                            {
+                                "name": "probe_in0",
+                                "id": 0,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "<const0>",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in1",
+                                "id": 1,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 6,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "rd_q",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "rd_q[6]"
+                                            },
+                                            {
+                                                "name": "rd_q[5]"
+                                            },
+                                            {
+                                                "name": "rd_q[4]"
+                                            },
+                                            {
+                                                "name": "rd_q[3]"
+                                            },
+                                            {
+                                                "name": "rd_q[2]"
+                                            },
+                                            {
+                                                "name": "rd_q[1]"
+                                            },
+                                            {
+                                                "name": "rd_q[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out0",
+                                "id": 2,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "dmy_o",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out1",
+                                "id": 3,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "en_vio",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out2",
+                                "id": 4,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 2,
+                                "portIndex": 2,
+                                "nets": [
+                                    {
+                                        "name": "sel_blk",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "sel_blk[2]"
+                                            },
+                                            {
+                                                "name": "sel_blk[1]"
+                                            },
+                                            {
+                                                "name": "sel_blk[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out3",
+                                "id": 5,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 2,
+                                "portIndex": 3,
+                                "nets": [
+                                    {
+                                        "name": "sel_cell",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "sel_cell[2]"
+                                            },
+                                            {
+                                                "name": "sel_cell[1]"
+                                            },
+                                            {
+                                                "name": "sel_cell[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out4",
+                                "id": 6,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 2,
+                                "portIndex": 4,
+                                "nets": [
+                                    {
+                                        "name": "rd_plate",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "rd_plate[2]"
+                                            },
+                                            {
+                                                "name": "rd_plate[1]"
+                                            },
+                                            {
+                                                "name": "rd_plate[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out5",
+                                "id": 7,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 6,
+                                "portIndex": 5,
+                                "nets": [
+                                    {
+                                        "name": "rd_slot",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "rd_slot[6]"
+                                            },
+                                            {
+                                                "name": "rd_slot[5]"
+                                            },
+                                            {
+                                                "name": "rd_slot[4]"
+                                            },
+                                            {
+                                                "name": "rd_slot[3]"
+                                            },
+                                            {
+                                                "name": "rd_slot[2]"
+                                            },
+                                            {
+                                                "name": "rd_slot[1]"
+                                            },
+                                            {
+                                                "name": "rd_slot[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

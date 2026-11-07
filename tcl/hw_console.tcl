@@ -45,13 +45,27 @@ open_hw_target
 set dev [lindex [get_hw_devices] 0]
 current_hw_device $dev
 puts "DEVICE [get_property PART $dev]"
+# ⛔ PROBES.FILE IS NOT OPTIONAL. Without the .ltx the VIO is DETECTED but reports
+#   **PROBE COUNT 0** -- it exists with no probe names, and every probe lookup fails with no
+#   error that mentions a missing file. Measured 070235Z on top_216ab: `get_hw_vios` returned
+#   hw_vio_1 and `get_hw_probes` returned an empty list. The .ltx was sitting in the impl_1
+#   directory the whole time. `progcap.tcl` worked on the sieves precisely because it set this.
+set ltx [expr {[info exists ::env(LTX)] ? $::env(LTX) : ""}]
+if {$ltx eq "" && $bit ne ""} {
+  set guess [file rootname $bit].ltx
+  if {[file exists $guess]} { set ltx $guess ; puts "LTX auto-found: $ltx" }
+}
 if {$bit ne ""} {
   set_property PROGRAM.FILE $bit $dev
+  if {$ltx ne ""} { set_property PROBES.FILE $ltx $dev ; set_property FULL_PROBES.FILE $ltx $dev }
   puts "PROGRAMMING $bit"
   program_hw_devices $dev
   puts "PROGRAM-OK"
+} elseif {$ltx ne ""} {
+  set_property PROBES.FILE $ltx $dev ; set_property FULL_PROBES.FILE $ltx $dev
 }
-refresh_hw_device -quiet $dev
+refresh_hw_device $dev
+if {$ltx eq ""} { puts "⚠ NO LTX -- probe names will be EMPTY and every probe lookup will fail." }
 set vios [get_hw_vios]
 if {[llength $vios] == 0} {
   error "NO VIO -- bitstream not loaded, or no debug hub. Check: isolation removed, PL clock\
@@ -60,45 +74,88 @@ if {[llength $vios] == 0} {
 set vio [lindex $vios 0]
 puts "VIO $vio"
 
-# ---- probe discovery: never guess Vivado's generated names
-array set PO {}; array set PI {}
+# ---- probe discovery: BY SIGNAL NAME, not by probe index.
+# ⛔ MEASURED 070240Z: Vivado names VIO probes after the CONNECTED NETS in the wrapper, not
+#   `probe_out0..N`. On top_216ab the probe list is: <const0>, rd_q, dmy_o, en_vio, sel_blk,
+#   sel_cell, rd_plate, rd_slot. An index-based regex finds NOTHING and reports
+#   PROBE_OUT_COUNT 0 while the VIO is plainly present. Match the names from the wrapper --
+#   they are mine, they are in top_216*.sv, and they are self-documenting.
+# ⛔ GUARD NAME.HIER: the pseudo-probe `<const0>` has no NAME.HIER and an unguarded
+#   get_property aborts the script (Labtoolstcl 44-152). Seen on the ILA too.
+array set PR {}
 foreach p [get_hw_probes -of_objects $vio] {
-  set nm [get_property NAME.HIER $p]
-  puts "PROBE dir=[get_property DIRECTION $p] width=[get_property WIDTH $p] name=$nm"
-  if {[regexp {probe_out(\d+)} $nm -> i]} { set PO($i) $p } \
-  elseif {[regexp {probe_in(\d+)} $nm -> i]} { set PI($i) $p }
+  set nm ""
+  foreach prop {NAME.HIER NAME} { if {$nm eq "" && ![catch {set v [get_property $prop $p]}]} { set nm $v } }
+  if {$nm eq ""} { set nm "$p" }
+  set wd "?" ; catch {set wd [get_property WIDTH $p]}
+  puts "PROBE $nm  width=$wd"
+  set PR([file tail $nm]) $p
 }
-puts "PROBE_OUT_COUNT [array size PO]   PROBE_IN_COUNT [array size PI]"
+puts "PROBE_COUNT [array size PR]"
+proc pr {n} {
+  upvar #0 PR arr
+  if {![info exists arr($n)]} { error "probe '$n' not found. Present: [lsort [array names arr]]" }
+  return $arr($n)
+}
+# ---- WHICH ARM? both are legitimate and they have different maps.
+#   top_216inj (deliverable): run_go run_n inj_arm inj_blk inj_plate inj_slot inj_val
+#                             sel_blk sel_cell rd_plate rd_slot | rd_q ticks_done busy
+#   top_216ab  (CONTROL)    : en_vio sel_blk sel_cell rd_plate rd_slot | rd_q
+#                             NO sequencer, NO injection -- en_vio is a bare level.
+if {[info exists PR(run_go)]} {
+  set ARM inj
+  set P_GO [pr run_go]; set P_N [pr run_n]; set P_ARM_P [pr inj_arm]
+  set P_IB [pr inj_blk]; set P_IP [pr inj_plate]; set P_IS [pr inj_slot]; set P_IV [pr inj_val]
+  set P_SB [pr sel_blk]; set P_SC [pr sel_cell]; set P_RP [pr rd_plate]; set P_RS [pr rd_slot]
+  set P_Q  [pr rd_q];    set P_TD [pr ticks_done]; set P_BUSY [pr busy]
+} elseif {[info exists PR(en_vio)]} {
+  set ARM ab
+  set P_EN [pr en_vio]
+  set P_SB [pr sel_blk]; set P_SC [pr sel_cell]; set P_RP [pr rd_plate]; set P_RS [pr rd_slot]
+  set P_Q  [pr rd_q]
+  puts "ARM=ab -- the NO-INJECTION CONTROL. HWMODE=inject/run UNAVAILABLE (no fabric"
+  puts "  sequencer, no injection port). HWMODE=dump works and IS the seed+addressing test (T3)."
+} else {
+  error "cannot identify the arm. Probes present: [lsort [array names PR]].\
+ Expected run_go (injectable) or en_vio (control). A VIO with no .ltx reports zero probes."
+}
+puts "ARM $ARM"
 if {$mode eq "probes"} { puts "=== PROBES-DONE ==="; close_hw_manager; return }
-
-foreach i {1 2 3 4 5 6 7 8 9 10 11} {
-  if {![info exists PO($i)]} {
-    error "missing probe_out$i -- this bitstream has [array size PO] probe_outs. The\
- INJECTABLE build has 12. Are you pointed at top_216ab.bit, the NO-INJECTION control?"
-  }
+if {$ARM eq "ab" && ($mode eq "inject" || $mode eq "run")} {
+  error "HWMODE=$mode needs the injectable build. This is top_216ab, the control arm."
 }
-foreach i {1 2 3} { if {![info exists PI($i)]} { error "missing probe_in$i (rd_q/ticks_done/busy)" } }
-set P_GO $PO(1); set P_N $PO(2); set P_ARM $PO(3)
-set P_IB $PO(4); set P_IP $PO(5); set P_IS $PO(6); set P_IV $PO(7)
-set P_SB $PO(8); set P_SC $PO(9); set P_RP $PO(10); set P_RS $PO(11)
-set P_Q  $PI(1); set P_TD $PI(2); set P_BUSY $PI(3)
 
-proc wr {p v w} { set_property OUTPUT_VALUE [format %0*b $w $v] $p ; commit_hw_vio $p }
-proc rd {p} { refresh_hw_vio -update_output_values 1 [get_hw_vios] ; return [get_property INPUT_VALUE $p] }
-proc b2i {s} { return [expr 0b$s] }
+# ⛔ SET THE RADIX, THEN WRITE DECIMAL. VIO probes default to HEX, and writing a binary
+#   string fails with:
+#     [Designutils 20-1474] The hw_probe VIO value [000] has [3] value characters.
+#     The required number of value characters for radix [HEX], is [1].
+#   Measured 070240Z. September's sieve_recur_prog_sweep.tcl sets INPUT_VALUE_RADIX for the
+#   same reason -- follow that convention: force UNSIGNED on every probe, then pass plain
+#   integers both directions and never format a bit string by hand.
+foreach pv [list $P_SB $P_SC $P_RP $P_RS] { set_property OUTPUT_VALUE_RADIX UNSIGNED $pv }
+if {$ARM eq "ab"}  { set_property OUTPUT_VALUE_RADIX UNSIGNED $P_EN }
+if {$ARM eq "inj"} {
+  foreach pv [list $P_GO $P_N $P_ARM_P $P_IB $P_IP $P_IS $P_IV] { set_property OUTPUT_VALUE_RADIX UNSIGNED $pv }
+  set_property INPUT_VALUE_RADIX UNSIGNED $P_TD
+  set_property INPUT_VALUE_RADIX UNSIGNED $P_BUSY
+}
+set_property INPUT_VALUE_RADIX UNSIGNED $P_Q
+
+proc wr {p v} { set_property OUTPUT_VALUE $v $p ; commit_hw_vio $p }
+proc rd {p} { refresh_hw_vio [get_hw_vios] ; return [get_property INPUT_VALUE $p] }
 
 # ---- the sequenced run. run_go is a LEVEL; the fabric counts and stops.
 proc do_run {n arm} {
-  global P_GO P_N P_ARM P_TD P_BUSY
-  wr $P_GO 0 1
-  wr $P_N $n 16
-  wr $P_ARM $arm 1
-  wr $P_GO 1 1            ;# rising edge -> fabric loads n and runs exactly n ticks
+  global P_GO P_N P_ARM_P P_TD P_BUSY
+  wr $P_GO 0
+  wr $P_N $n
+  wr $P_ARM_P $arm
+  wr $P_GO 1            ;# rising edge -> fabric loads n and runs exactly n ticks
   after 200               ;# far longer than n ticks at 100 MHz; the fabric self-halts
-  wr $P_GO 0 1
-  wr $P_ARM 0 1
-  set td [b2i [rd $P_TD]]
-  set bz [b2i [rd $P_BUSY]]
+  wr $P_GO 0
+  wr $P_ARM_P 0
+  set td [rd $P_TD]
+  set bz [rd $P_BUSY]
   puts "TICKS_COMMANDED $n   TICKS_DONE $td   BUSY $bz"
   if {$bz != 0} { error "ENGINE STILL BUSY after the run -- raise the settle time" }
   if {$td != $n} {
@@ -111,11 +168,14 @@ proc do_run {n arm} {
 set did 0
 if {$mode eq "inject"} {
   puts "INJECT blk=$ib plate=$ip slot=$is val=$iv  then run_n=$runn (override on tick 1 ONLY)"
-  wr $P_IB $ib 3 ; wr $P_IP $ip 3 ; wr $P_IS $is 7 ; wr $P_IV $iv 7
+  wr $P_IB $ib ; wr $P_IP $ip ; wr $P_IS $is ; wr $P_IV $iv
   set did [do_run $runn 1]
 } elseif {$mode eq "run"} {
   puts "RUN run_n=$runn, no injection"
   set did [do_run $runn 0]
+} elseif {$ARM eq "ab"} {
+  wr $P_EN 0
+  puts "DUMP (control arm): enable=0, state held at its FF-INIT seed"
 } else {
   puts "DUMP: engine halted, state held"
 }
@@ -124,15 +184,15 @@ set fh [open $out w]
 puts $fh "# hw_console.tcl HWMODE=$mode part=[get_property PART $dev] plates=$npl slots=$nsl"
 if {$mode eq "inject"} { puts $fh "# INJECT blk=$ib plate=$ip slot=$is val=$iv TICKS_DONE=$did" }
 if {$mode eq "run"}    { puts $fh "# RUN TICKS_DONE=$did" }
-puts $fh "# blk cell plate slot rd_q_binary rd_q_dec"
+puts $fh "# blk cell plate slot rd_q_dec"
 set n 0
 for {set gp 0} {$gp < $npl} {incr gp} {
   set blk [expr {$gp/36}] ; set cell [expr {($gp/6)%6}] ; set plt [expr {$gp%6}]
-  wr $P_SB $blk 3 ; wr $P_SC $cell 3 ; wr $P_RP $plt 3
+  wr $P_SB $blk ; wr $P_SC $cell ; wr $P_RP $plt
   for {set s 0} {$s < $nsl} {incr s} {
-    wr $P_RS $s 7
-    set b [rd $P_Q]
-    puts $fh "$blk $cell $plt $s $b [b2i $b]"
+    wr $P_RS $s
+    set v [rd $P_Q]
+    puts $fh "$blk $cell $plt $s $v"
     incr n
   }
   if {$gp % 12 == 0} { puts "PROGRESS plate $gp/$npl ($n reads)" ; flush $fh }
