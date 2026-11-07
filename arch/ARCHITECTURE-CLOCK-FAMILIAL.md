@@ -432,3 +432,44 @@ wrongly called invalid and one I wrongly called valid.
   reaching for a number instead of taking the measurement. CO: *"why are we running 216
   organizations, bro"*.
 * **RAM hit 70 MB available** on an NB=426 sweep; killed it, desktop survived (control fired).
+
+# ⛔ AUDIT OF MY OWN CUTS — CO `071245Z`: *"make sure you are not cutting anything that doesn't exist in the geometry until we define it natively"*
+
+Two of my three savings were **cutting capability and calling it optimization.** Tested, not asserted.
+
+| cut | verdict | evidence |
+|---|---|---|
+| field → injection list | **LOSSLESS** | 21,600 (node,tick) pairs reconstructed from seed+tick+list, **0 mismatches**; control fired (one value 99→98 ⇒ 1 node differs) |
+| 7-bit label → ternary residual | ⛔ **LOSSY, REVERTED** | the real T5 injection was base 85 → 99, difference **14**. Only **358 of 14,400 = 2.49%** of (base,injected) pairs give a difference in `{−1,0,+1}` |
+| address → ONE fixed port | ⛔ **LOST REACH** | orbits are **disjoint**: census `{30:72, 180:12}` = **84 orbits**. One port reaches **30 of 4,320 = 0.7%** and can *never* reach the other 83 |
+
+⇒ **The trit is what a node REPORTS (balance + direction), not what it CARRIES.** I conflated
+"the readout is a verdict" with "the payload is a trit". The payload stays full width in the list.
+⇒ **My 7-LUT figure was a ONE-PORT machine, not the capability.** Stated as the engine's cost, it
+was wrong.
+
+## ⚑ THE FIX THE GEOMETRY DOES DEFINE: ONE PORT PER ORBIT
+
+84 orbits ⇒ 84 elaborated ports ⇒ full reach with **no address anywhere**:
+
+```
+                                       LUT      FF    ratio   reach
+original (4,320-way address decode)  99,476  30,240  1.0000   100%
+84 elaborated ports, FULL width         588  30,240  1.0000   100%    <- 169x less logic
+1 port (the earlier "7 LUT")              7  30,240  1.0000   0.7%    <- not the machine
+```
+`LL=1`, `WHS +0.109`, `WNS +9.567` at a 10 ns period. **7 LUT per port.**
+⇒ The same per-loop tap structure that makes the lag free makes injection free. `arch/rtl/cr_ports84.sv`,
+port list in `arch/ports84.txt` (derived from the orbit walk, not chosen).
+
+## ⛔ AND SPARSITY MUST BE STRUCTURAL, NOT LEFT TO SYNTHESIS
+
+```
+site   2: orbit  30 nodes ->  60 FF     k=1 MEASURED 60     MATCHES the geometry
+site  39: orbit 180 nodes -> 360 FF
+union of 2 sites: 210 nodes -> 420 FF   k=2 MEASURED 8,640  the tool kept the WHOLE field
+```
+Vivado proves the sparsity for **exactly one** injection and then gives up. Four injection sites
+together touch only **210 of 4,320 nodes**, and the tool will not exploit it.
+⇒ `arch/rtl/whatiswhere.sv` gets 157 FF at **any** width because the injection list **is** the
+state by construction — not a field the tool has to prove is mostly idle.
