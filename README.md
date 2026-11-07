@@ -26,7 +26,7 @@ conventional-arithmetic reference decoders used here only as controls).
 | build | state |
 |---|---|
 | `ring216_4` → `top_216ab.bit` | **routed, bitstream, gates pass** — 50,538 LUT / 183,253 FF / 0 DSP / 309.2 MHz. **No injection: this is the CONTROL arm.** |
-| `ring216_inj` → `top_216inj.bit` | **the deliverable.** OOC 70,115 LUT (59.87%) / 183,253 FF / 0 DSP/BRAM/CARRY8/SRL, FF gate 1.0100. Attempt 1 at 100 MHz did not converge; attempt 2 running at 83 MHz. |
+| `ring216_inj` → `top_216inj.bit` | **ROUTED at 71 MHz.** Setup MET (WNS +0.308, 0 failing of 367,180). FF gate 1.0172, SRL 0, DSP 0. ⛔ **HOLD FAILED** (WHS −0.056, 116 of 367,164) so **NOT PROGRAMMED**; hold fix in progress. See M08. |
 
 ### Read these first
 
@@ -59,6 +59,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M08 | `070130Z NOV 26` | [the 216 routes; the free tick pays in HOLD](MILESTONES/M08-THE-FREE-TICK-PAYS-IN-HOLD-070130Z.md) — setup MET +0.308, hold short 56 ps on 116/367k. `Logic Levels: 0` is why. **Not programmed.** | `reports/v02/` |
 | M07 | `062000Z NOV 26` | [213 MHz is BIMODAL, not a band](MILESTONES/M07-OPERABLE-BANDS-NOT-AN-FMAX-062000Z.md) — §8 corrects this file's own headline: 1 clean / 2 runaway at the same clock. **M04's fmax STANDS.** | `reports/v02/` |
 | M06 | `061950Z NOV 26` | [how the 100 MHz numbers go wrong](MILESTONES/M06-HOW-THE-NUMBERS-GO-WRONG-061950Z.md) — the normalize cascade fired ZERO times; `s = 1+2×15 = 31` exactly. The radius ran away, not the geometry | `reports/v02/` |
 | M05 | `061945Z NOV 26` | [what the 100 MHz values are](MILESTONES/M05-WHAT-THE-100MHZ-VALUES-ARE-061945Z.md) — deterministic, outside the algebra; readout hypothesis rejected by experiment | `reports/v02/` |
@@ -85,7 +86,15 @@ Each of these cost real time tonight and is recorded so it costs nothing next ti
   (⇒ still in the algebra), is it **closed under the group ops** (⇒ a sheet/phase/scale), and
   **run fast / read slow** (⇒ compute fault vs readout fault). See M05.
 - ⛔ **`write_bitstream` is not gated on slack.** Vivado will hand you a timing-violating bitstream
-  with every resource gate passing clean. `tcl/build216inj.tcl` now hard-errors on WNS/WHS < 0.
+  with every resource gate passing clean. `tcl/build216inj.tcl` now hard-errors on WNS/WHS < 0 —
+  and on `070130Z` that gate is what stopped a 116-hold-violation bitstream reaching the board.
+- ⛔ **A hold violation cannot be fixed by slowing the clock.** Setup slack scales with the
+  period; hold does not. A hold failure is wrong at every frequency. Opposite of the `scan15`
+  100 MHz case, where slowing down WAS the fix.
+- ⚑ **The 0-LUT tick creates hold pressure by construction.** `sq_reg → sq_reg` with
+  `Logic Levels: 0` gives 212 ps of data delay against 165 ps of clock skew at fanout 184,117.
+  The property that makes the permutation free is the property that removes hold margin, and it
+  only shows up at large plate counts. See M08.
 - ⛔ **A VIO commit is milliseconds — millions of cycles.** Nothing the host asserts can last one
   cycle. Sequencing lives in fabric (`run_go` edge → exactly `run_n` ticks, override on tick 1),
   and `ticks_done` is read back so the count is **measured, not assumed.**
