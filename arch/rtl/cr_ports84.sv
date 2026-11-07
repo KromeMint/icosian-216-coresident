@@ -244,15 +244,15 @@ module cr_ports84 #(parameter int NP=36, parameter int NB=7, parameter int NPORT
   //      killed Vivado 2026.1 three times. cell6_inj.sv initialises an INTERNAL `sq`
   //      and drives the port from it. Same here: sq is the state, state is a view.
   integer si;
-  initial begin
-    // ⛔ CUT 2 REVERTED: the payload is FULL WIDTH. A trit cannot carry it --
-    //   the T5 injection was base 85 -> 99, a difference of 14, and only 2.49% of
-    //   (base,injected) pairs give a difference in {-1,0,+1}. The trit is what a
-    //   node REPORTS (balance + direction), not what it CARRIES.
-    for (si = 0; si < N; si = si + 1)
-      sq[si*NB +: NB] = (((si*37) + 11) % 128);
-  end
+  // ⛔ xvlog [VRFC 10-3818]: an `initial` AND an `always_ff` on the same var is
+  //   legal for synthesis (that is FF-INIT) but ILLEGAL for simulation --
+  //   'driven by invalid combination of procedural drivers'. One driver only:
+  //   the seed becomes a one-shot inside the same always_ff.
+  logic seeded = 1'b0;
   always_ff @(posedge clk)
-    if (enable) sq <= ov;
+    if (!seeded) begin
+      for (si = 0; si < N; si = si + 1) sq[si*NB +: NB] <= (((si*37) + 11) % 128);
+      seeded <= 1'b1;
+    end else if (enable) sq <= ov;
   assign state = sq;
 endmodule

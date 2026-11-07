@@ -473,3 +473,66 @@ Vivado proves the sparsity for **exactly one** injection and then gives up. Four
 together touch only **210 of 4,320 nodes**, and the tool will not exploit it.
 ⇒ `arch/rtl/whatiswhere.sv` gets 157 FF at **any** width because the injection list **is** the
 state by construction — not a field the tool has to prove is mostly idle.
+
+# ⚑ THE CONSOLE IS BUILT AND IN SIM — and the verdict question is settled by measurement
+
+`arch/rtl/manip_console.sv` + `cr_ports84.sv` + `cr_inv84.sv` + `tb_manip.sv`.
+**Synthesised: 877 LUT, 60,488 FF (= 2 x 36 x 120 x 7 + 8, ratio 1.0001), 0 DSP, 0 SRL, LL=2.**
+Up arm, down arm (the true inverse, NOT injected — it is the static base), ONE phase counter
+for the whole clock family, 84 per-orbit lags, 84 elaborated injection ports, 84 verdict
+comparators. **No address anywhere.** In-sim benchmark: 180 ticks = **1,555,200 node-advances**.
+
+## What sim proved, including three of my own errors
+
+```
+refocus phases                 all_balance TRUE at 89 and 179, twice per 2 cycles
+                               predicted 2t = 0 mod 180 -> 90 and 0 (balance is REGISTERED)
+one injection                  EXACTLY 1 of 4,320 nodes carries a residual (node 15)
+taps seeing it at that phase    0 of 84
+```
+
+⛔ **MY ERRORS, each caught by a control:**
+1. I asserted `all_balance` at **every** tick. It is TRUE at **2 of 180** — the arms run in
+   opposite directions and agree only at the refocus. **Off-balance is the NORMAL state.**
+2. My first "control" was **vacuous**: balance was already 0 before the injection, so reading 0
+   after proved nothing. An audit that cannot pass clean is a ritual.
+3. The verdict compared **each arm at its OWN orbit tap** — the arms have different orbit
+   decompositions, so `UPTAP[o]` and `DNTAP[o]` are **different nodes**. Sim probe:
+   `up_state[0]=127, dn_state[0]=14` differed while balance read 84/84 clean.
+   ⇒ **the residual is PER NODE: same coordinate, both arms.**
+4. A latched event verdict fired **84 of 84 with NO injection**, because `~balance` is true at
+   178 of 180 phases. Gating it to the refocus made the negative control pass.
+5. `99` then `127` as injection markers: `(si*37+11)%128` cycles all residues, so **every**
+   7-bit value appears ~34 times in 4,320 nodes. **There is no marker at NB=7.**
+
+⚑ **CO was right that "balance after injection might be correct":** it was. The datum simply was
+not at a tap yet. ⇒ The useful signal is the **complement as an EVENT**, not a poll.
+
+## ⛔ AND THE STRING-QUATERNION CERTIFIER IS THE RIGHT VERDICT, WRONG DEPLOYMENT
+
+`plate1/transform.py::lineage_ok` is `dW[n+1] − dW[n] == d2W[n]` between a node and its
+**tick-successor** — a wire that already exists. Local, always valid, no tap, no phase.
+Proven in python on the exact RTL seed with controls: clean = 0, corrupt lane x/y/z fires 2/3/1.
+
+**But measured on silicon-bound RTL it does not scale:**
+```
+ONE PLATE (120 nodes)   5,988 LUT   2,904 FF   LL=1   WHS +0.142   = 50 LUT/NODE
+scaled to 36 plates    215,568 LUT = 184% of the part
+vs the TAP verdict          ~7 LUT per comparator, 84 of them
+                                                      -> 2,500x apart
+```
+⇒⇒ **You do not need every node. The residual CIRCULATES: 84 taps x 180 phases covers all
+4,320 nodes 3.5x over.** The tap verdict was never broken — it was **unscheduled**. I kept
+trying to make the readout see everything at once, which is the census pattern, when the tick
+was already going to carry every node past a tap.
+
+⛔ **TWO SYNTHESES RAN THE BOX OUT OF RAM (0.4 GB, then 0.3 GB), both killed, desktop survived
+with its control firing both times.** Cause: a **4,320-input popcount** (`nbad`) and a
+**4,320-bit output bus** — a CENSUS, which is the readout-as-index pattern that cost 49,930 LUT
+on the 216. Plus a flat 138,240-bit `ov` with 84 overrides hitting **420,118 pins on one
+instance** (Synth 8-5402). **The verdict is ONE WIRE, not a tally.**
+⛔ Also found and fixed: **multiple `always_comb` blocks driving one variable** (`ov`) —
+illegal, and it synthesised to **LUT=0 FF=0, the entire design deleted.** The M09 lesson again:
+order inside ONE `always_comb` is the whole semantics.
+⛔ And a **constant seed** folded the machine twice (FF 210 of 30,240; then LUT=0). The seed is
+a port now.
