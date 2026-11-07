@@ -1,0 +1,16 @@
+{
+  "source": "Native 600-cell, same fixed C and B inverse via J",
+  "reference_inject_site": 13,
+  "mirrored_inject_site": 32,
+  "injection_value": 127,
+  "all_sites_checks": 7200,
+  "all_sites_pass": true,
+  "fault_only_B_1080_checks": 1080,
+  "fault_only_B_diff_each_step": 1,
+  "both_arms_mirrored_1080_checks": 1080,
+  "both_arms_diff_each_step": 0,
+  "antipodal_payload_unchanged_1080": true,
+  "physical_orbit_length": 30,
+  "clock_labels": 1080,
+  "limitation": "Pure overwrite of 7-bit payload; no quaternion multiplication or radiative spread"
+}

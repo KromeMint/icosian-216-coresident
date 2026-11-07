@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "base_zero_difference_tests": 129600,
+  "static_reference_permutation_tests": 3600,
+  "norm_reference_all_120": "4 in doubled coordinates, =1 normalized",
+  "collision_ticks": [
+    8,
+    23
+  ],
+  "collision_node": 104,
+  "collision_gain": [
+    2,
+    1
+  ],
+  "collision_magnitude_delta": [
+    1,
+    1
+  ],
+  "collision_quaternion_delta": [
+    [
+      1,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      2,
+      -1
+    ]
+  ],
+  "collision_exact_norm_squared_doubled": [
+    25,
+    -1
+  ],
+  "collision_exact_norm_squared_normalized": "divide the displayed golden pair by 4",
+  "mirror_and_antipodal_norm_invariance": true,
+  "component_enable_independence": true,
+  "string_difference_orders": [
+    1,
+    2,
+    3
+  ],
+  "limitations": [
+    "scalar gain is not same as quaternion scalar w component",
+    "true norm is nonlinear when an independent additive quaternion residual is also active",
+    "aggregate is not invertible without source labels and event records",
+    "pure software exact arithmetic, no RTL synthesis or FPGA measurements",
+    "magnitude base=1 is inferred from unit quaternion vertex coordinates"
+  ]
+}

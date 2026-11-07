@@ -1,0 +1,298 @@
+% THE CLOCK-FAMILIALIZED ARCHITECTURE — branch charter
+% `arch/clock-familial` · opened `071130Z NOV 26` on the CO's order
+% ⛔ A HYPOTHESIS UNDER TEST, NOT A RESULT. Nothing here is an RTL/area/timing/power
+%   measurement of this architecture, because no build of it exists.
+
+# Why this branch exists
+
+CO, `071125Z`: *"prepare a branch to shift focus to the new architecture. The 216 obviously has
+a timing issue and we don't know but suspect it fixes in the 'clock familialized' version."*
+
+`main` remains the complete 216 record and nothing on it is deleted or rewritten. This branch is
+where the clock-familialized architecture develops. **The suspicion in that sentence is the
+charter: it is a hypothesis, and the branch's job is to falsify or confirm it.**
+
+The architecture is the CO's and Jip's. My contribution in this file is **verification of their
+claims against the CO's own artifacts**, plus two measurements off `main` that bear on the
+hypothesis. Every number below is re-derived by `arch/verify_clock_familial.py` — run it rather
+than trusting this prose. Their labs are vendored verbatim under `labs/` with `labs/PROVENANCE.md`.
+
+# The two failures that turned out to be the architecture
+
+⛔ **I reported both of these as defects. They are measurements of the geometry.**
+
+**1. The 180-tick cycle.** M13 reported the silicon orbit census as `{30:648, 180:36}` against an
+intended `{30:540, 90:36, 180:36}`, and I led with *"the silicon has NO 90-cycles."* Both sets have
+`lcm = 180`. I recorded the machine's period while calling it damage. My separate note *"period 540
+not 30"* was `540 = 180 × 3` — two-thirds of this clock, filed as a discrepancy between my own
+measurements.
+
+**2. The hold violations.** Measured from `main`'s routed reports:
+
+```
+failing path  sq_reg[2955]/C -> sq_reg[3921]/D     FF to FF, Logic Levels: 0
+  Data Path Delay          0.212 ns   (logic 0.112 + route 0.100)
+  Source Clock Delay       3.184 ns
+  Destination Clock Delay  3.551 ns
+  clock SKEW               0.367 ns   = 1.73x THE ENTIRE DATA PATH        slack -0.056
+```
+
+**A permutation that costs 0 LUT has a datapath shorter than its own clock tree's skew, so a free
+tick cannot hold-close on one global clock.** Setup was never the problem (`WNS +5.308`).
+
+⇒ **REPRODUCED ON TWO INDEPENDENT NETLISTS**, which is why this is the geometry and not a routing
+accident:
+
+| cell | writes/cell | WHS | THS |
+|---|---:|---:|---:|
+| `cell6_inj.sv` (M08) | 792 | −0.056 ns | −12.259 |
+| `cell6_fwd_inj.sv` (this watch) | 720 | −0.062 ns | −12.228 |
+
+5.00% of nodes differ, the orbit census differs, **the hold deficit matches to 6 ps.**
+
+⚠ And the shipped build closes at `+0.010 ns` only by padding: the `LUT as Memory 0→20` and
+`CARRY8 0→9` I had logged as a curiosity **were** the fix — Vivado inserting route-thru logic into
+a logic-free design purely to slow it below the skew.
+
+# The clock
+
+```
+C^15 == A (the antipode)        TRUE 120/120    THE BINARY SIGN *IS* THE HALF-STEP
+element orders in <C>           [1,2,3,5,6,10,15,30] = exactly the divisors of 30
+reachable sub-clocks            all 18 divisors of 180, from <=3 clocks with signage
+```
+
+⛔ **My "h60 and h90 need the seams" was wrong.** CO: *"don't need the seams, you need to simply
+pull more than one clock's information."* His example verified: **h15 + h2 with binary signage →
+`lcm(30,4) = 60`, a free h60.** My error was assuming one global sign of period 30 instead of each
+clock signing its own revolution count.
+
+⛔⛔ **And I said 1080 was unreachable as a period. Wrong operator.** The φ signage is *added as a
+carrier* — a **carry**, so the period is a **product**:
+
+```
+180 (tick)  x3 (phi carry) = 540   x2 (binary carry) = 1080      11 bits
+as lcm instead: lcm(180,3,2) = 180        <- what I computed
+```
+
+⇒ **HOLONOMY IS THE CARRY.** One loop of 180 does not return to the start; it returns with a
+signage advance. Three loops close the φ wheel, two of those close the binary wheel.
+
+⚠ **THE CARRY ORDER IS A CHOICE AND MUST BE PINNED.** Their `fault_trace.csv` runs
+`tick → binary → ternary` (binary flips every 180, ternary advances every 360); I derived
+`tick → φ → binary`. Same product, **different signature per tick.**
+
+⚑ **The whole `hN` field vector is one counter** — every `hN_n_of_max_n` is `t mod N`, zero storage
+each. `1080 = 2³·3³·5` ⇒ CRT `(t mod 8, t mod 27, t mod 5)`, three independent counters, no carry
+between them, still 11 bits.
+
+⇒ **This settles 128-vs-7.** 7 bits is a name and needs a table (⇒ 79,940 LUT of decode). 128 bits
+is a coordinate and needs somewhere to live (I reached for BRAM and was corrected: *"we don't need
+bram where we are going"*). **11 bits of `(tick, φ-sign, binary-sign)` carries its own phase, so it
+IS the address and keys the perm step.**
+
+# Nothing is stored
+
+```
+|<g5, g6>| generated from the identity = 120   == machine_init.hex EXACTLY
+max word length to reach any vertex    = 9 multiplies
+```
+
+**The codebook is not data; it is 2I.** `machine_init.hex` is a convenience. Carrier storage is
+**two elaboration literals + `t mod 30`** — against the 3.32 Mbit of BRAM I proposed, that is
+663,552× less. *Persistence is not a stored bit, it is the tick* (`C³⁰ = I`).
+
+# The arms, and which one to build
+
+```
+8 natural arms (left/right multiplier each from {g5,g6,g5bar,g6bar})
+  ALL distinct, ALL order 30, ALL orbits {30:4}
+  two blocks of four with ZERO cross-block agreement at any single step
+Ci = g5bar.q.g6bar  ==  C^-1        THE INVERSE CONJUGATE
+M  = g6.q.g5        !=  C^-1        the SWAPPED tick -- a DIFFERENT object (agree on 10/120)
+```
+
+⇒ **Their labs mirror with `M`. The inverse conjugate is `Ci`.** Both are legitimate down arms and
+both cost nothing (just different literals), but they are not the same permutation, and the two
+labs currently name different objects by the same word.
+
+## The lag is the operand, and the arm choice is worth 15×
+
+```
+no lag      C^t == Ci^t only at t = 15, 30
+WITH A LAG  exactly 30 channels, all t+s = 0 mod 30, ZERO agreement off the anti-diagonal
+swapped arm only 2 clean channels, with 4-10 false coincidences at every intervening tick
+```
+
+⛔ My *"only two legal pause phases"* was the no-lag special case `s = t`, which meets the
+anti-diagonal only at 15 and 30.
+
+**With the 1080 clock, on the full `120 × 1080 = 129,600` state space** — which is exactly the
+zero-residual test count in their magnitude lab:
+
+```
+t+s = 0 mod 1080  ->  FULL 129,600 agreement
+every other (t,s) ->  ZERO
+=> 1,080 clean channels with the inverse conjugate;  the swapped arm gives 72
+```
+
+⚠ **The carrier's 15/30 refocus points are GONE once the clock participates** — `t=s=15` reads
+zero, because the odometer has not closed though the vertex has. The clock's refocus lattice
+**replaces** the carrier's.
+⛔ An off-by-one in my `order()` made me print 33,480 channels. It is 1,080.
+
+# The tap set is derived, not chosen
+
+```
+{id, K, A, A.K} is a Klein four-group -- four comparison partners per node
+ONLY A commutes with the tick (120/120)   => phase-free, always valid, costs nothing
+K and A.K do NOT commute                  => PHASE-GATED
+A.K fixes EXACTLY the 30 Re=0 vertices    30/30
+those 30 distribute [4,6,6,14] over C's four 30-loops
+one tap per loop -> 4 x 6 x 6 x 14 = 2,016    == his 231330Z result
+```
+
+⇒ **The thing you compare against and the place you tap are the same object.** And the phase-gating
+of `K`/`A.K` is the **measured** reason the node must carry tick identity and phase.
+
+# String math replaces the field list
+
+`plate1/transform.py::registration`: **`q_n = W_n + dW_n·i + d2W_n·j + d3W_n·k`** — a quaternion's
+four lanes are the value and its first three differences. `reconstruct()` rebuilt a 17-term string
+exactly from the `dW` lane plus one boundary value. Two independent witnesses per node, no
+reference arm, no lookup:
+
+```
+flip w (value) -> lineage_ok 0  SILENT    (it only tests d2==dd1, d3==dd2)
+flip x/y/z     -> lineage_ok 2/3/1  FIRED
+w is covered instead by  w vs integrate(dW)
+```
+
+⛔ My first control was **vacuous and said so**: I corrupted the source `W` then re-registered, and
+a registration computed from any `W` is self-consistent by construction.
+
+# Magnitude is rank-2; "normalized" means the b-lane cancels
+
+```
+phi^n limbs are CONSECUTIVE FIBONACCI (F_{n-1}, F_n)      verified n = 1..8
+exponents ADD: phi^3 * phi^5 == phi^8                      0 DSP
+X(a) = a - phi maps {phi-1, phi, phi+1} -> {-1, 0, +1}     the ternary sign
+```
+
+| tier | reached by | cost |
+|---|---|---|
+| **Fibonacci** | already a limb of ONE power (`5` = b-lane of `φ⁵`) | nothing |
+| **Lucas** | `φⁿ + φ⁻ⁿ` (n even) / `φⁿ − φ⁻ⁿ` (n odd), b-lane cancels to `(L_n, 0)` | one add |
+| **neither** | 6, 9, 10, 12, 14, 15, 16, 17, 19, 20 | the compound case |
+
+⇒ **"Normalization is proper" ⇔ the φ-lane cancelled**, a free 1-bit test — and `rtl/norm_cert.sv`
+already computes it: `ok = (na==4) && (nb==0)`.
+⛔ I searched `5 = φ^i ± φ^j`, got "needs >2 terms", and invented a `divide by √5 = 2φ−1` that does
+not exist. CO: *"13 is fib, 5 is fib, you are forcing pairing where fib is already."* **One power
+hands you two consecutive Fibonacci numbers in its limbs** — that is why the quadratic falls out.
+⇒ **This is what M06 was.** My 100 MHz failure (`s = 1+2×15 = 31`, normalize fired zero times,
+radius ran away 2³⁰, overflow) was no magnitude vector telling the injection how to renormalize,
+so the b-lane never got to cancel.
+
+# The headroom this predicts
+
+```
+MEASURED, routed STA, icosian-lattice-computer/silicon/reports/
+  design                 path ns   logic   route  route%  LL   fmax
+  node216 BARE ENGINE      1.695   0.118   1.574   92.9%   0   590.0 MHz
+  node240 bare engine      1.744   0.115   1.625   93.2%   0   573.4 MHz
+  node276 bare engine      2.122   0.302   1.815   85.5%   1   471.3 MHz
+  sieve72_perm (72 eng)    4.068   0.348   3.500   86.0%   -   245.8 MHz
+  sta_216 full + decode    8.346   0.382   7.777   93.2%   2   119.8 MHz
+```
+
+**A 0-logic-level permutation is route-limited, not logic-limited** — 93% of the path is wire in
+both cases. The decode costs **4.92× in frequency**, not only 79,940 LUT in area.
+
+72 engine = 8,640 nodes; address space `8,640 × 1080 = 9,331,200` signatures, 24 bits:
+
+| clock | tick rate | node-ops/s | 1080-cycles/s |
+|---|---:|---:|---:|
+| 125 MHz (216's measured silicon today) | 1.25e8 | 1.08 TOPS | 1.16e5 |
+| 245.8 MHz (`sieve72_perm` static) | 2.46e8 | 2.12 TOPS | 2.28e5 |
+| **590 MHz (bare engine static)** | 5.90e8 | **5.10 TOPS** | 5.46e5 |
+
+⛔ **I will not apply the 1.84× static-to-silicon factor measured on the 216** (68.07 static →
+124.999 measured) to the 590: `1.84 × 590 = 1,085 MHz` is past what the fabric can distribute, and
+extrapolating a ratio outside its domain is the error that forced me to retract a 142.9 MHz claim
+this same watch. **590 MHz is a ceiling I have approached, not one I have verified** — the BUFGCE
+limit for `xck26-2LV` is NOT MEASURED.
+
+⇒ **THE CLOCK FAMILY DOES NOT BUY A HIGHER CEILING. IT BUYS ACCESS TO THE EXISTING ONE:**
+**125 MHz → ~590 MHz = 4.7×**, available only if hold stops being set by a global clock tree.
+A 72 engine running free (5.10 TOPS) beats the 216 throttled (3.24 TOPS measured).
+
+# What is carried forward, and what is abandoned
+
+**Carried:** the tick as group closure (5,328 LUT for the whole permutation plus four seams, at any
+plate count); the exact ℤ[φ] arithmetic and `qmul`; `norm_cert.sv` and `dipole_cert.sv`, both of
+which were already written and never instantiated; `registration`/`reconstruct`/`lineage_ok`; the
+RTL-parsed-oracle discipline and the planted-control discipline; the four full-dump silicon fmax
+points and the 2.913 W vectorless power as the baseline to beat.
+
+**Abandoned:** the 49,930-LUT readout decode and all 31,752 F7/F8 muxes; the 30,010-LUT injection
+decode and its 357× per-cell penalty; full-state dumping as the correctness method — **that is what
+caused the decode**; and a single global clock net fanning to 184,555 flops through 3.5 ns of tree.
+
+# Open, and honestly open
+
+1. **The hypothesis itself.** No build exists. Whether a familialized clock closes hold at 0 logic
+   levels is unmeasured.
+2. **The carry order** — theirs vs mine, see above. Must be pinned before signage keys a perm step.
+3. **The isometric combiner.** Their magnitude README arrives at it independently: *"`perm_static`
+   is a bijection; combined incoming contributions require an explicit accumulation layer, not just
+   the fixed permutation wiring."* That is M12, and the CO's own
+   `COMBINER_PRINCIPLES_RESULTS.txt` has the F/I weld at `valid=NO` for 1+1, 3+3 and 36+36. Three
+   separate arrivals at the same unsolved thing.
+4. ⚠ **A possible index creeping back.** Their magnitude lab: *"aggregate is not invertible without
+   source labels and event records."* If recovering a superposed value needs source IDs **at the
+   node**, that is a name-to-place map — the thing that cost 79,940 LUT. Fine if the journal is
+   host-side; not fine if it has to live on the lattice.
+5. **Whether a 180-tick loop exists in the 36-up/36-down 72 plate at all** — the CO's open question
+   as of `071130Z`. The 180 is established for the 216's level-3 fold. Unmeasured for the 72.
+6. **Magnitude as scale** — the CO's own open item, likely the same one as the radial axis.
+
+# Per-node bitstore — half the LUT as DISTRIBUTED RAM
+
+CO's question, `071140Z`: *"how big can we make each node's bitstore with say... half of the
+available lut?"*
+
+```
+half the LUT = 58,560, but LUTRAM-capable (SLICEM) = 57,600  -> 57,600 is binding
+57,600 x 64 bits (RAM64X1S) = 3,686,400 bits = 3.69 Mbit of PRIVATE per-node store
+
+   72 engine    8,640 nodes ->  426 bits/node
+  216 engine   25,920 nodes ->  142 bits/node
+  276 plates   33,120 nodes ->  111 bits/node
+
+versus flip-flops:  half the FF / 25,920 =  4 bits/node
+                    ALL the FF / 25,920  =  9 bits/node      <- and 7 was what fit
+```
+
+**36x more bits per node than FF for the same silicon fraction** — that is why the 7-bit pointer
+felt forced. The full 128-bit coordinate form for the entire 216 is 3.32 Mbit, which fits in half
+the LUT at **90% occupancy**.
+
+⚑ **AND THE PORT OBJECTION THAT KILLED BRAM DOES NOT APPLY.** BRAM/URAM is 24.2 Mbit behind
+**2 ports total, shared**. LUTRAM is **distributed** — each node owns its own, so each node has its
+own port. 3.69 Mbit private beats 24.2 Mbit shared for a per-node store.
+
+⛔⛔ **THE TWO BUDGETS ARE COUPLED — the decode and the store compete for the same silicon:**
+```
+machine logic only (5,328) + LUTRAM (57,600) =  62,928 / 117,120 =  54%   FITS
+with the decode  (79,940)  + LUTRAM (57,600) = 137,540 / 117,120 = 117%   DOES NOT FIT
+```
+**A 128-bit node is only affordable because removing the address decode freed the LUT.**
+
+⚠ **TWO THINGS FOR THE CO, NOT FOR ME TO DECIDE:**
+1. **LUTRAM is not SRL.** Distributed RAM and SRL16/SRL32 are different primitives, but both live
+   in SLICEM. The standing position is *"we never used SRL"* because it breaks coresidency. Whether
+   that objection extends to LUTRAM is his call — I do not know the reasoning well enough.
+2. At 216 scale **142 b/node is slightly UNDER** the ~155 b the field list wants. The 72 has 2.7x
+   room; the 216 would be tight.
+⚠ The `LUT as Memory = 20` currently on `main` is hold-fix route-thru, not a design decision.
