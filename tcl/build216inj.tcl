@@ -27,7 +27,19 @@
 #   EN3=0 EN4=1  -> B alone, 6 groups of 36
 # Override with ABMODE=ab|a|b. Project name carries the mode so builds do not collide.
 set here [file normalize [file dirname [info script]]]
-source [file join $here .. .. icosian-lattice-computer silicon scripts common.tcl]
+# ⛔ LOCATION-INDEPENDENT. The old line was `$here/../../icosian-lattice-computer/...`, which is
+#   true ONLY when this script sits at ~/<onedir>/<tcl>. The repo copy lives one level deeper
+#   (~/Desktop/icosian-216-machine/tcl) so `../..` resolved to ~/Desktop and the repo's own build
+#   script COULD NOT RUN AT ALL -- measured 070505Z. Try candidates; error naming all of them.
+set _cands [list \
+  [file join $here .. .. icosian-lattice-computer silicon scripts common.tcl] \
+  [file join $here .. .. .. icosian-lattice-computer silicon scripts common.tcl] \
+  [file join $env(HOME) icosian-lattice-computer silicon scripts common.tcl]]
+set _common ""
+foreach _c $_cands { if {[file exists $_c]} { set _common [file normalize $_c]; break } }
+if {$_common eq ""} { error "common.tcl not found. Tried:\n  [join $_cands "\n  "]" }
+puts "PROG: common.tcl = $_common"
+source $_common
 set part xck26-sfvc784-2LV-c
 set mode   [expr {[info exists ::env(ABMODE)] ? $::env(ABMODE) : "ab"}]
 set plfreq [expr {[info exists ::env(PLFREQ)] ? $::env(PLFREQ) : 100}]
@@ -37,13 +49,32 @@ switch -- $mode {
   b  { set en3 0 ; set en4 1 }
   default { error "ABMODE must be ab|a|b, got '$mode'" }
 }
-set proj [file join $vivado_root ico216inj_${mode}_proj]
+# ⛔ CELLSRC selects the cell file. cell6_inj.sv = what is on silicon now ({30:648,180:36}).
+#   cell6_fwd_inj.sv = the INTENDED permutation ({30:540,90:36,180:36}, the 36 ninety-cycles
+#   restored). Both declare `module cell6_inj`, so exactly one may be in the project.
+# ⛔ TAG goes in the PROJECT NAME: `file delete -force $proj` below would otherwise DESTROY the
+#   existing build's project directory.
+set cellsrc [expr {[info exists ::env(CELLSRC)] ? $::env(CELLSRC) : "cell6_inj.sv"}]
+set tag     [expr {[info exists ::env(TAG)]     ? $::env(TAG)     : ""}]
+# ⛔ In the flat working dir (~/fib-synth-measurements/t3) every .sv sits beside this script.
+#   In the REPO they are split: the cell/ring trio is in rtl/, top_216inj.sv is in tcl/.
+#   Resolve each independently and ERROR naming the path, never fall back silently.
+set rtldir [expr {[info exists ::env(RTLDIR)] ? $::env(RTLDIR) : \
+                  [expr {[file exists [file join $here .. rtl ring216_inj.sv]] \
+                         ? [file normalize [file join $here .. rtl]] : $here}]}]
+set topdir [expr {[file exists [file join $here top_216inj.sv]] ? $here \
+                                                                : $rtldir}]
+if {![file exists $rtldir/$cellsrc]} { error "MISSING CELLSRC $rtldir/$cellsrc" }
+set proj [file join $vivado_root ico216inj_${mode}${tag}_proj]
 puts "PROG: mode=$mode  EN3=$en3 EN4=$en4  PLFREQ=$plfreq  part=$part"
+puts "PROG: CELLSRC=$cellsrc  TAG='$tag'"
+puts "PROG: rtldir=$rtldir"
+puts "PROG: topdir=$topdir"
 
 file delete -force $proj
 create_project ico216inj_$mode $proj -part $part
 set_property board_part xilinx.com:kv260_som:part0:2.0 [current_project]
-add_files -norecurse [list $here/cell6_inj.sv $here/ring36_inj.sv $here/ring216_inj.sv]
+add_files -norecurse [list $rtldir/$cellsrc $rtldir/ring36_inj.sv $rtldir/ring216_inj.sv]
 
 # ---- VIO: 6 probe_out (dummy, enable, blk, cell, plate, slot), 2 probe_in (dummy, rd_q)
 puts "PROG: VIO -- out: dummy1 run_go1 run_n16 inj_arm1 injblk3 injplate3 injslot7 injval7"
@@ -86,8 +117,8 @@ puts "PROG: top wrapper -- read from disk, NOT generated through Tcl puts."
 #   `wire \\[2:0] sel_blk` is an ESCAPED IDENTIFIER named "[2:0]", silently making every
 #   3- and 7-bit control a 1-BIT WIRE. Two layers of escaping (python -> Tcl -> file).
 #   The wrapper now lives on disk as a real file. One layer, no escaping, greppable.
-if {![file exists $here/top_216inj.sv]} { error "MISSING $here/top_216inj.sv" }
-add_files -norecurse $here/top_216inj.sv
+if {![file exists $topdir/top_216inj.sv]} { error "MISSING $topdir/top_216inj.sv" }
+add_files -norecurse $topdir/top_216inj.sv
 set_property top top_216inj [current_fileset]
 
 puts "PROG: synth + impl + bitstream (maxThreads 1 -- protects the CO's desktop)"
@@ -104,7 +135,18 @@ puts "GATE_FF_COUNT    [llength [get_cells -hier -filter {PRIMITIVE_GROUP==REGIS
 puts "GATE_FF_REQUIRED 181440"
 puts "GATE_SRL_COUNT   [llength [get_cells -hier -filter {PRIMITIVE_SUBGROUP==SRL}]]"
 puts "GATE_DSP_COUNT   [llength [get_cells -hier -filter {PRIMITIVE_GROUP==DSP}]]"
-puts "WNS [get_property SLACK [get_timing_paths -delay_type max]]"
-report_utilization -file $rd/top_216inj_${mode}_util.rpt
+# ⛔ GATE ON TIMING, DO NOT JUST PRINT IT. Vivado writes a bitstream even when timing
+#   FAILS -- write_bitstream is not gated on slack. An earlier version of this script only
+#   PRINTED WNS, so a timing-violating bitstream would have reached the board looking clean
+#   (all four resource gates would still pass). 061920Z.
+set wns [get_property SLACK [get_timing_paths -delay_type max]]
+set whs [get_property SLACK [get_timing_paths -delay_type min]]
+puts "WNS $wns"
+puts "WHS $whs"
+if {$wns < 0} { error "TIMING FAILED: WNS = $wns ns. DO NOT PROGRAM THIS BITSTREAM." }
+if {$whs < 0} { error "HOLD FAILED: WHS = $whs ns. DO NOT PROGRAM THIS BITSTREAM." }
+puts "TIMING_GATE PASS  (WNS $wns, WHS $whs)"
+report_utilization   -file $rd/top_216inj_${mode}${tag}_util.rpt
+report_timing_summary -file $rd/top_216inj_${mode}${tag}_timing.rpt
 puts "BIT $rd/top_216inj.bit"
 puts "=== BUILD216AB DONE mode=$mode ==="
