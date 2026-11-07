@@ -28,12 +28,12 @@ conventional-arithmetic reference decoders used here only as controls).
 | `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
 | `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71.4, 76) MHz** — 18 points, monotonic. 213 MHz is bimodal (M07 §8) | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
 
-### In fabric, not yet on the board
+### On the board
 
 | build | state |
 |---|---|
 | `ring216_4` → `top_216ab.bit` | **routed, bitstream, gates pass** — 50,538 LUT / 183,253 FF / 0 DSP / 309.2 MHz. **No injection: this is the CONTROL arm.** |
-| `ring216_inj` → `top_216inj.bit` | **ROUTED at 71 MHz.** Setup MET (WNS +0.308, 0 failing of 367,180). FF gate 1.0172, SRL 0, DSP 0. ⛔ **HOLD FAILED** (WHS −0.056, 116 of 367,164) so **NOT PROGRAMMED**; hold fix in progress. See M08. |
+| `ring216_inj` → `top_216inj_holdfix3.bit` | ⚑ **ON SILICON AND VERIFIED.** All constraints met: WNS +5.308, WHS +0.010, 0 failing endpoints either way. FF 1.0172, SRL 0, DSP 0, 70,708 LUT. **25,920/25,920 against an RTL-parsed oracle at exactly 9 commanded ticks.** See M13. |
 
 ### Read these first
 
@@ -66,6 +66,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M13 | `070340Z NOV 26` | ⚑ [**THE INJECTABLE 216 IS ON SILICON**](MILESTONES/M13-THE-INJECTABLE-216-IS-ON-SILICON-070340Z.md) — 25,920/25,920 vs an RTL-parsed oracle at exactly 9 commanded ticks. All gates pass. **Corrects M09: it is a bijection, not lossy.** | `reports/v02/` |
 | M12 | `070320Z NOV 26` | [the COLLISION is the COMPUTE](MILESTONES/M12-THE-COLLISION-IS-THE-COMPUTE-070320Z.md) — fringe period 15, every value an icosahedral angle, `C` is an isometry so nothing is lost. **M09's site was right, the combiner was wrong.** Needs both arms. | — |
 | M11 | `070315Z NOV 26` | [conjugate seams: chirality is PAIRED](MILESTONES/M11-CONJUGATE-SEAMS-AND-THE-TERNARY-STRUCTURE-070315Z.md) — conjugation exchanges left/right exactly; 12 slots = 4 fibers of 3; `K(SEAM4)` is the free mirror seam. SEAM3 needs no re-siting. | — |
 | M10 | `070300Z NOV 26` | [the MIRROR tick generates the full two-sided group](MILESTONES/M10-THE-MIRROR-TICK-GENERATES-THE-FULL-GROUP-070300Z.md) — conjugation ≠ negation; `|<C,MIRROR>| = 7,200`, reach 30/120 → **120/120**. September's 108+108 is the fitting build. | — |
