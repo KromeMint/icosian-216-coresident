@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# run_sim.sh -- simulate manip_stack.sv against all three testbenches.
+# ⛔ NO STDERR SUPPRESSION ANYWHERE IN THIS FILE. CO order 071430Z: a suppressed error is
+#    not a zero. Every step either prints its verdict or prints NOT MEASURED.
+set -u
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+rtl="$here/../rtl"
+work="${1:-/dev/shm/manipsim}"
+mkdir -p "$work" || { echo "NOT MEASURED: cannot create $work"; exit 1; }
+cd "$work" || exit 1
+
+if [ -z "${XILINX_VIVADO:-}" ]; then
+  s=/tools/Xilinx/2026.1/Vivado/settings64.sh
+  # ⚠ `set -u` + Vivado's own settings script = "PYTHONPATH: unbound variable". Their
+  #   script is not -u clean. Relax it for the source ONLY, then put it straight back.
+  if [ -f "$s" ]; then set +u; source "$s"; set -u
+  else echo "NOT MEASURED: no Vivado settings at $s"; exit 1; fi
+fi
+
+fail=0
+for tb in tb_stack tb_stack2 tb_lagcert; do
+  printf '%-12s ' "$tb"
+  log="$work/$tb.log"
+  xvlog -sv --nolog "$rtl/manip_stack.sv" "$here/$tb.sv" > "$log" 2>&1
+  LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog "$tb" -s "s_$tb" >> "$log" 2>&1
+  if ! command grep -qa "Built simulation" "$log"; then
+    echo "ELAB FAILED -- see $log"; command grep -aoE '^ERROR.*' "$log" | head -2; fail=1; continue
+  fi
+  out="$work/$tb.out"
+  xsim "s_$tb" --runall --nolog > "$out" 2>&1
+  v=$(command grep -aoE '=== (PASS|FAIL).*' "$out" | head -1)
+  if [ -z "$v" ]; then echo "NOT MEASURED: no verdict line in $out"; fail=1
+  else echo "$v"; case "$v" in *FAIL*) fail=1; command grep -aE '^  FAIL' "$out";; esac
+  fi
+done
+
+# ⛔ THE EXTENSIBILITY GATE IS PART OF THE TEST, not a side note: the CO's requirement was
+#   that adding an injection top "not be a world deconstruction project". A hardcoded
+#   6-entry LIVE table broke NPAIR=5 and 7 outright once already, and NPAIR=5 later
+#   elaborated SILENTLY with lag==spare. Both directions are checked here.
+echo "--- extensibility: NPAIR gated below 6, elaborates above it"
+for N in 5 7 8; do
+  printf '  NPAIR=%-2s ' "$N"
+  cat > "$work/_ext.sv" <<SV
+\`default_nettype none
+module _ext;
+  localparam int NP = $N;
+  logic clk=0, go=0, arm_clear=0, wr_shift=0;
+  logic [\$clog2(NP)-1:0] wr_pair=0; logic [7:0] wr_lane=0;
+  logic [10:0] t; logic [7:0] h180, deg; logic [1:0] pt; logic gs, fn, ac, as;
+  logic [NP*8-1:0] rh; logic [83:0] cert, seen; logic [NP-1:0] pok, pus;
+  manip_stack #(.W(8), .NPAIR(NP)) d (.clk(clk), .go(go), .arm_clear(arm_clear),
+    .t(t), .h180(h180), .deg(deg), .phi_trit(pt), .gsign(gs), .focus_now(fn),
+    .wr_shift(wr_shift), .wr_pair(wr_pair), .wr_lane(wr_lane), .rd_head(rh),
+    .cert(cert), .seen(seen), .pair_ok(pok), .pair_used(pus),
+    .any_cert(ac), .any_seen(as));
+  initial begin \$display("ELAB_OK NP=%0d lag=%0d spare=%0d", NP, d.LAGPAIR, d.SPARE); \$finish; end
+endmodule
+\`default_nettype wire
+SV
+  el="$work/_ext_$N.log"
+  xvlog -sv --nolog "$rtl/manip_stack.sv" "$work/_ext.sv" > "$el" 2>&1
+  LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog _ext -s "x_$N" >> "$el" 2>&1
+  if command grep -qa "Built simulation" "$el"; then
+    r=$(xsim "x_$N" --runall --nolog 2>&1 | command grep -aoE 'ELAB_OK.*' | head -1)
+    if [ "$N" -lt 6 ]; then echo "*** NOT GATED (an \$error was expected): $r"; fail=1
+    else echo "elaborates -- $r"; fi
+  else
+    g=$(command grep -aoE 'NPAIR must be[^"]*' "$el" | head -1)
+    if [ "$N" -lt 6 ] && [ -n "$g" ]; then echo "GATED (correct): $g"
+    else echo "ELAB FAILED unexpectedly -- see $el"; command grep -aoE '^ERROR.*' "$el" | head -2; fail=1; fi
+  fi
+done
+
+if [ "$fail" -eq 0 ]; then echo "=== ALL SIM CHECKS PASS ==="; else echo "=== SIM CHECKS FAILED ==="; fi
+exit "$fail"
