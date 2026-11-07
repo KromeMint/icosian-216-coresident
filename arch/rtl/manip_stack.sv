@@ -69,7 +69,32 @@ module manip_stack #(
   //       "sqrt(phi) when you inject a magnitude of phi^2?" -- phi^2 is the trap.
   //   ⇒ THE MAGNITUDE VERDICT IS A ZERO-TEST ON THE EXPONENT LANE, not a norm. A 6-bit
   //     compare in place of 12-16 WxW multiplies. (Structural count; LUT/DSP NOT MEASURED.)
+  // ⛔⛔⛔ FOUR KINDS OF PAIR, NOT ONE. Every bug in this module's verdict has been the
+  //   same bug: one cert rule applied to pairs that are different kinds of thing.
+  //     FLD1  static scaffold, ZERO DOF        -> any non-zero difference is ILLEGAL
+  //     FLD2  the step angle, CONSTANT per loop -> order-0 AND a measured Z[phi] literal
+  //     MAG   a signed phi-exponent             -> balance IS zero
+  //     FLD3 / LAG / SPARE                      -> SCHEDULES and NULL: they ABSTAIN
+  //   A per-instant arm MUST be a FIXED POINT of the advance. MEASURED: only the ZERO and
+  //   the CONSTANT are. ⛔ So `dip` cannot live here -- (5,-5,0,0) becomes (0,-5,0,0) after
+  //   ONE tick, so a dipole arm certifies for exactly one cycle then vetoes forever. The
+  //   dipole is a relation on the RESIDUAL at the taps: rtl/dipole_cert.sv and
+  //   arch/rtl/residual_taps.sv. It was never a property of a stack at one instant.
+  localparam int FLD1    = 0;
+  localparam int FLD2    = 1;
+  localparam int FLD3    = 2;
   localparam int MAGPAIR = 3;
+
+  `include "field2_table.vh"
+  // ⛔⛔⛔ MEASURED (arch/field2.py, off HIS machine_init.hex): C has 4 loops of 30 and
+  //   Re<q,C(q)> is a SINGLE EXACT Z[phi] VALUE PER LOOP -- {(0,-2),(-2,0),(2,-2),(0,0)},
+  //   i.e. step angles 72 / 120 / 144 / 180 deg.
+  //   ⛔ I WAS CARRYING "144/120/108/90" AND TWO OF THOSE FOUR DO NOT REPRODUCE. 90 and 108
+  //     are absent from ALL 7,140 pairwise relations on the carrier, whose whole spectrum is
+  //     {72,120,144,180,216,240,288,360}. (144/120/108/90 is the interior-angle run of
+  //     decagon/hexagon/pentagon/square, so it may well be a real fact about a DIFFERENT
+  //     object. It is NOT the step angle of C. His record is not overwritten here.)
+  //   ⇒ FIELD 2'S CONTENT IS A CONSTANT PER LOOP, so its stack is ORDER 0.
 
   localparam int DEPTH = NTAP*LANES;          // 84 strings x 4 lanes per inject top
 
@@ -129,15 +154,70 @@ module manip_stack #(
     end
   endgenerate
 
+  // ================= THE ADVANCE -- what makes it a DIFFERENCE STACK ===============
+  // ⛔⛔⛔ THIS WAS MISSING, AND WITHOUT IT "difference stack" WAS JUST STORAGE.
+  //   CO 072120Z: "a string math quaternion operation is a function of DIFFERENCE, not
+  //   static." The stack (W, dW, d2W, d3W) ADVANCES, and the advance IS the computation:
+  //        next(x_k) = x_k + x_{k+1}        (the top lane is invariant)
+  //   MEASURED: W=n^3, 24 terms, regenerated EXACTLY from four numbers (0,1,6,6); control
+  //   fires (perturb d3 -> diverges at term 3). 3 adds per string per pair, no multiplies.
+  //
+  // ⚑ AND THIS IS THE STATIC/INJECT SPLIT MADE LITERAL: `chain` is what the console
+  //   INJECTED (the manipulated copy); `live` is the running difference. `arm_clear` loads
+  //   live from chain, then the tick advances it. The static side is never stored -- it is
+  //   the formula, which is why the reference arm is free.
+  logic [W-1:0] live [0:NPAIR-1][0:NTAP-1][0:LANES-1];
+  // ⛔ THE COMMIT MUST BE ONE CYCLE LATE, AND THIS COST ME A FALSE "the injection does
+  //   nothing". `chain` shifts on the SAME edge as the commit, so loading live on the push
+  //   edge captures the PRE-SHIFT chain -- the value just written is still in flight. A
+  //   4-lane write then left live holding the state after 3 writes. Register the push and
+  //   load on the FOLLOWING edge, when the chain has settled.
+  logic [NPAIR-1:0] push_q;
+  always_ff @(posedge clk)
+    for (int q = 0; q < NPAIR; q++)
+      push_q[q] <= wr_shift && (wr_pair == q[$clog2(NPAIR)-1:0]);
+  generate
+    for (p = 0; p < NPAIR; p = p + 1) begin : adv
+      for (d = 0; d < NTAP; d = d + 1) begin : advs
+        always_ff @(posedge clk)
+          // ⛔⛔ REAL BUG, CAUGHT BY A VACUOUS-X REPORT: this used to load live <= chain at
+          //   !go. But `chain` is CLEARED on that same edge, so live captured the PRE-clear
+          //   chain -- X at power-up. Every string above 0 then carried X into the verdict,
+          //   and a 4-state checker was the only reason it surfaced as VACUOUS rather than
+          //   as a pass. CLEAR live DIRECTLY; do not source it from a register that is also
+          //   being cleared.
+          if (!go) begin
+            for (int k = 0; k < LANES; k++) live[p][d][k] <= '0;
+          end else if (arm_clear || push_q[p]) begin
+            // ⚑ A CONSOLE WRITE COMMITS IMMEDIATELY. I first required a separate load
+            //   event and every testbench broke on it -- "pair 0 is now USED" read 0,
+            //   because the verdict reads `live` and nothing had loaded it. A second
+            //   commit concept is not in the architecture: writing the inject top IS the
+            //   injection. The chain stays as the record of what was written.
+            for (int k = 0; k < LANES; k++) live[p][d][k] <= chain[p][d*LANES + k];
+          end else if (p != LAGPAIR && p != FLD3) begin
+            // ⛔ the LAG and FIELD 3 do NOT advance: they are SCHEDULES, not difference
+            //   stacks. Advancing a schedule makes the read phase drift every tick.
+            for (int k = 0; k < LANES-1; k++) live[p][d][k] <= live[p][d][k] + live[p][d][k+1];
+            live[p][d][LANES-1] <= live[p][d][LANES-1];
+          end
+      end
+    end
+  endgenerate
+
   // ================= THE LAG -- the INJECT half of the perm pair ===================
   // ⛔ CO: "lag is a tunable. it is itself supposed to be the 'inject' pairing for the tick
   //   perm top." You do NOT rewire the static top; you shift WHICH PHASE YOU READ.
   //   PER ORBIT (per-node lags break the bijection: 1 collision measured).
   //   Pair index 4 is the lag chain; its first lane per string is that orbit's lag.
   logic [NTAP-1:0] due;
+  wire [W-1:0] lag_d_probe = live[LAGPAIR][0][0];   // tb observability only
   generate
     for (d = 0; d < NTAP; d = d + 1) begin : sched
-      wire [W-1:0] lag_d = chain[LAGPAIR][d*LANES];
+      // ⚑ the schedule is read from `live`, NOT from the chain, so that a planted "let the
+      //   schedule advance" fault is OBSERVABLE here. Reading the chain would make the
+      //   exclusion untestable by construction -- which is how it went uncaught once.
+      wire [W-1:0] lag_d = live[LAGPAIR][d][0];
       assign due[d] = focus_now && (h180[W-1:0] == lag_d);
     end
   endgenerate
@@ -159,15 +239,36 @@ module manip_stack #(
   generate
     for (d = 0; d < NTAP; d = d + 1) begin : verdict
       for (p = 0; p < NPAIR; p = p + 1) begin : percert
-        wire [W-1:0] r0 = chain[p][d*LANES + 0];
-        wire [W-1:0] r1 = chain[p][d*LANES + 1];
-        wire [W-1:0] r2 = chain[p][d*LANES + 2];
-        wire [W-1:0] r3 = chain[p][d*LANES + 3];
-        // the dipole relation on the first two lanes...
-        wire dip = (r1 == (-r0)) && (r0 != '0);
-        // ...AND the lineage identity on the stack (d2 == delta d1, d3 == delta d2),
-        // which is the self-propagation: a stack that does not obey it is corrupt.
-        wire lin = ((r1 - r0) == r2) && ((r2 - r1) == r3);
+        // ⚑ the verdict reads the LIVE (advancing) stack, not the injected chain. The
+        //   chain is what was written; `live` is what the machine is doing with it.
+        wire [W-1:0] r0 = live[p][d][0];
+        wire [W-1:0] r1 = live[p][d][1];
+        wire [W-1:0] r2 = live[p][d][2];
+        wire [W-1:0] r3 = live[p][d][3];
+        // ⛔ the LAG is read from the CHAIN -- it is a schedule the console set, and it
+        //   must not be re-read through the advance path.
+        wire [W-1:0] c0 = chain[p][d*LANES + 0];
+        // ⛔⛔⛔ `lin = ((r1-r0)==r2) && ((r2-r1)==r3)` WAS HERE AND IT WAS WRONG. I shipped
+        //   it as "the lineage identity". MEASURED (arch/field2.py): it rejects 12 of 12
+        //   ticks of a PROVEN-CORRECT cubic stack, and it rejects every non-zero CONSTANT.
+        //   ⇒ THERE IS NO CONSTRAINT AMONG THE FOUR LANES AT ONE INSTANT. Any four numbers
+        //     ARE a valid cubic. The identity is TEMPORAL -- next(x_k) = x_k + x_{k+1} --
+        //     and it is now IMPLEMENTED above, not checked here.
+        //   ⛔ And I am NOT replacing it with a registered previous copy compared against
+        //     next==prev[k]+prev[k+1]: that checks my own adder against itself, inside the
+        //     box that is the suspect. The advance is verified AT THE BOUNDARY, in sim, by
+        //     observing lane 0 over ticks and requiring it to reproduce n^3.
+
+        // FIELD 2's arm: its content is a CONSTANT PER LOOP, and a constant is a FIXED
+        // POINT of the advance. So field 2 certifies iff the stack is ORDER 0 and its value
+        // is one of the four measured Z[phi] step literals (a-limb; the b-limb rides the
+        // next lane up in a 2-limb packing, checked in arch/field2.py).
+        // FIELD 1: zero DOF, so the ONLY legal difference is none at all.
+        wire f1_static = (r0 == '0) && (r1 == '0) && (r2 == '0) && (r3 == '0);
+
+        wire f2_const = (r1 == '0) && (r2 == '0) && (r3 == '0);
+        wire f2_lit   = (r0 == W'(F2_A[0])) || (r0 == W'(F2_A[1]))
+                     || (r0 == W'(F2_A[2])) || (r0 == W'(F2_A[3]));
         // ⛔⛔ NOT ALL PAIRS ARE THE SAME KIND, and I had certified them all alike.
         //   pairs 0..3 (field1/2/3 + magnitude) carry DIFFERENCE STACKS -> certify.
         //   pair LAGPAIR carries a SCHEDULE -> it is a CONTROL top, not a field.
@@ -185,19 +286,22 @@ module manip_stack #(
         //   ⇒ MAGPAIR is ALWAYS LIVE (the CO: "a constant static mag value exists at every
         //     node"), and it certifies on zero. "There is no 0 in this machine: 0 defines
         //     a state of balance" -- this is that sentence as a gate.
-        assign pair_cert[d][p] = (p == MAGPAIR) ? (r0 == '0) : (dip | lin);
-        assign pair_live[d][p] = (p == LAGPAIR) ? 1'b0 :
-                                 (p == MAGPAIR) ? 1'b1 :
-                                 ((r0 != '0) | (r1 != '0) | (r2 != '0) | (r3 != '0));
+        assign pair_cert[d][p] = (p == FLD1)    ? f1_static             :
+                                 (p == FLD2)    ? (f2_const && f2_lit)   :
+                                 (p == MAGPAIR) ? (r0 == '0)             :
+                                                  1'b1;   // schedules/null: no claim
+        // ⚑ LIVE = "this pair makes a claim the verdict must honour". The three LAW pairs
+        //   are structurally always live; the three SCHEDULE/NULL pairs never are.
+        assign pair_live[d][p] = (p == FLD1 || p == FLD2 || p == MAGPAIR) ? 1'b1 : 1'b0;
         // ⛔ THE VACUITY GUARD CANNOT USE pair_live ANY MORE. MAGPAIR is structurally
         //   always live, so |pair_live would be a constant 1 and an all-unwritten string
         //   would certify. The guard must be over the FIELD pairs only.
-        assign pair_fieldlive[d][p] = (p == LAGPAIR || p == MAGPAIR) ? 1'b0 :
+        assign pair_fieldlive[d][p] = (p == LAGPAIR || p == MAGPAIR || p == FLD2) ? 1'b0 :
                                  ((r0 != '0) | (r1 != '0) | (r2 != '0) | (r3 != '0));
       end
       // ⇒ the string certifies if EVERY LIVE pair at this string certifies. A pair with a
       //   null stack (the SPARE, or any unused top) abstains rather than vetoing.
-      assign cert[d] = &(pair_cert[d] | ~pair_live[d]) & (|pair_fieldlive[d]);
+      assign cert[d] = &(pair_cert[d] | ~pair_live[d]);
     end
   endgenerate
   assign any_cert = |cert;

@@ -22,6 +22,28 @@ fail=0
 # ⛔ GROUND TRUTH FIRST. arch/magnitude.py re-derives the magnitude arithmetic from HIS
 #   machine_init.hex and emits arch/rtl/mag_table.vh. If his artifacts are absent it prints
 #   NOT MEASURED and exits 2 -- the RTL table must never be trusted without this passing.
+for gen in magnitude field2; do
+printf '%-12s ' "$gen.py"
+mp="$work/$gen.log"
+if python3 "$here/../$gen.py" > "$mp" 2>&1; then
+  command grep -aoE '=== ALL .* CHECKS PASS ===' "$mp" | head -1
+else
+  rc=$?
+  if [ "$rc" -eq 2 ]; then echo "NOT MEASURED -- $(command grep -aoE 'NOT MEASURED.*' "$mp" | head -1)"
+  else echo "FAILED"; command grep -aE '^  .FAIL.' "$mp" | head -4; fi
+  fail=1
+fi
+done
+for gen in magnitude field2; do
+printf '%-12s ' "$gen table"
+python3 "$here/../$gen.py" --emit "$work/${gen}_regen.vh" > "$work/${gen}_regen.log" 2>&1
+tgt="$rtl/mag_table.vh"; [ "$gen" = field2 ] && tgt="$rtl/field2_table.vh"
+if [ ! -s "$work/${gen}_regen.vh" ]; then
+  echo "NOT MEASURED: regeneration produced nothing -- see $work/${gen}_regen.log"; fail=1
+elif cmp -s "$work/${gen}_regen.vh" "$tgt"; then echo "matches its generator (byte-identical)"
+else echo "*** DRIFTED from arch/$gen.py -- regenerate it ***"; fail=1; fi
+done
+if false; then
 printf '%-12s ' "magnitude.py"
 mp="$work/magnitude.log"
 if python3 "$here/../magnitude.py" > "$mp" 2>&1; then
@@ -33,9 +55,11 @@ else
   fail=1
 fi
 
+fi
 # ⛔ AND THE EMITTED TABLE MUST MATCH WHAT magnitude.py WOULD EMIT NOW. A generated file
 #   that has drifted from its generator is a hand-edit pretending to be a measurement.
 #   (stderr goes to a log, not away -- order 071430Z.)
+if false; then
 printf '%-12s ' "mag_table.vh"
 python3 "$here/../magnitude.py" --emit "$work/mag_table_regen.vh" > "$work/regen.log" 2>&1
 if [ ! -s "$work/mag_table_regen.vh" ]; then
@@ -45,8 +69,9 @@ elif cmp -s "$work/mag_table_regen.vh" "$rtl/mag_table.vh"; then
 else
   echo "*** DRIFTED from arch/magnitude.py -- regenerate it ***"; fail=1
 fi
+fi
 
-for tb in tb_stack tb_stack2 tb_lagcert tb_magcert; do
+for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
   xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/mag_norm.sv" "$here/$tb.sv" > "$log" 2>&1

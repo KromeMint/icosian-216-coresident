@@ -21,8 +21,14 @@ module tb_lagcert;
     .rd_head(rd_head), .cert(certw), .seen(seenw),
     .pair_ok(pair_ok), .pair_used(pair_used), .any_cert(any_cert), .any_seen(any_seen));
 
+  // ⛔⛔ RACE, AND IT COST ME A FALSE "the injection does nothing". Deasserting wr_shift
+  //   IMMEDIATELY after @(posedge clk) puts the write in the SAME TIME STEP as the edge, so
+  //   two always_ff blocks in the DUT can sample DIFFERENT values of it -- the chain saw 1
+  //   and shifted, the commit register saw 0 and never loaded. A standalone probe that held
+  //   wr_shift for a whole cycle showed the DUT path was correct all along.
+  //   ⇒ HOLD THE STROBE PAST THE EDGE: #1 before deasserting.
   task automatic pushv(input int p, input logic [W-1:0] v);
-    begin wr_pair = p[2:0]; wr_lane = v; push = 1; @(posedge clk); push = 0; @(posedge clk); end
+    begin wr_pair = p[2:0]; wr_lane = v; push = 1; @(posedge clk); #1 push = 0; @(posedge clk); end
   endtask
 
   int errs=0;
@@ -40,10 +46,11 @@ module tb_lagcert;
 
     // a REAL difference stack into pairs 0..3 so those pairs legitimately certify:
     // a dipole is r1 == -r0, so (5, -5, 0, 0) certifies on the dipole arm.
-    for (int p = 0; p < 3; p++) begin
-      pushv(p, 8'h00); pushv(p, 8'h00);
-      pushv(p, -8'sd5); pushv(p, 8'sd5);   // head-first shift -> r0=5, r1=-5
-    end
+    // ⛔ I USED TO PUSH A DIPOLE (5,-5,0,0) INTO PAIRS 0..2 HERE. That is now illegal
+    //   stimulus: FIELD 1 has ZERO DOF so a non-zero difference vetoes, and a dipole is
+    //   not even a FIXED POINT of the advance -- (5,-5,0,0) becomes (0,-5,0,0) after one
+    //   tick. The STATIC state certifies on its own, so this testbench now isolates the
+    //   LAG with no field stimulus at all, which is what it was always trying to do.
     // ⛔ PAIR 3 IS THE MAGNITUDE AND IT IS NOT A DIFFERENCE STACK. It carries a signed
     //   phi-exponent and certifies on ZERO (balance). Pushing the dipole (5,-5,0,0) into
     //   it means "magnitude phi^5, not renormalized", which MUST veto -- and did.

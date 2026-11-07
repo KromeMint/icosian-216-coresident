@@ -36,8 +36,14 @@ module tb_magcert;
     .wr_lane(wr_lane), .rd_head(rd_head), .cert(certw), .seen(seenw),
     .pair_ok(pair_ok), .pair_used(pair_used), .any_cert(any_cert), .any_seen(any_seen));
 
+  // ⛔⛔ RACE, AND IT COST ME A FALSE "the injection does nothing". Deasserting wr_shift
+  //   IMMEDIATELY after @(posedge clk) puts the write in the SAME TIME STEP as the edge, so
+  //   two always_ff blocks in the DUT can sample DIFFERENT values of it -- the chain saw 1
+  //   and shifted, the commit register saw 0 and never loaded. A standalone probe that held
+  //   wr_shift for a whole cycle showed the DUT path was correct all along.
+  //   ⇒ HOLD THE STROBE PAST THE EDGE: #1 before deasserting.
   task automatic pushv(input int p, input logic [W-1:0] v);
-    begin wr_pair = p[2:0]; wr_lane = v; push = 1; @(posedge clk); push = 0; @(posedge clk); end
+    begin wr_pair = p[2:0]; wr_lane = v; push = 1; @(posedge clk); #1 push = 0; @(posedge clk); end
   endtask
 
   int errs = 0;
@@ -110,9 +116,8 @@ module tb_magcert;
     // ================= D: the MAGNITUDE GATES THE STRING in manip_stack ==============
     repeat (4) @(posedge clk); go = 1; @(posedge clk);
     // a legitimate dipole into field pairs 0..2; magnitude left BALANCED (all-zero)
-    for (int p = 0; p < 3; p++) begin
-      pushv(p, 8'h00); pushv(p, 8'h00); pushv(p, -8'sd5); pushv(p, 8'sd5);
-    end
+    // ⛔ the dipole stimulus is gone: FIELD 1 has zero DOF and a dipole is not a fixed
+    //   point of the advance. The static state certifies, so the magnitude is isolated.
     #1;
     $display("--- D: fields written, magnitude BALANCED. pair_used=%b pair_ok=%b certs=%0d",
              pair_used, pair_ok, $countones(certw));

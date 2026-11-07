@@ -24,7 +24,13 @@ module tb_stack2;
     else if (g!==w) begin $display("  FAIL %s: got %0d want %0d",s,g,w); errs++; end
     else $display("  ok   %s = %0d",s,g);
   endtask
-  task push(int p, logic [W-1:0] v); begin wr_pair=p; wr_lane=v; wr_shift=1; @(posedge clk); wr_shift=0; @(posedge clk); end endtask
+  // ⛔⛔ RACE, AND IT COST ME A FALSE "the injection does nothing". Deasserting wr_shift
+  //   IMMEDIATELY after @(posedge clk) puts the write in the SAME TIME STEP as the edge, so
+  //   two always_ff blocks in the DUT can sample DIFFERENT values of it -- the chain saw 1
+  //   and shifted, the commit register saw 0 and never loaded. A standalone probe that held
+  //   wr_shift for a whole cycle showed the DUT path was correct all along.
+  //   ⇒ HOLD THE STROBE PAST THE EDGE: #1 before deasserting.
+  task push(int p, logic [W-1:0] v); begin wr_pair=p; wr_lane=v; wr_shift=1; @(posedge clk); #1 wr_shift=0; @(posedge clk); end endtask
 
   initial begin
     repeat(2) @(posedge clk); go=1; @(posedge clk);
@@ -90,6 +96,29 @@ module tb_stack2;
       for (int k=0;k<400;k++) begin @(posedge clk); if (dut.due[0]) fired=1; end
       $display("--- D: lag=1 (a NON-focus phase mod 30)");
       chk("D: a non-focus lag NEVER fires -- field 3 vetoes", fired, 0);
+    end
+
+    // ============ E: A SCHEDULE MUST NOT DRIFT ============
+    // ⛔⛔ THIS TEST EXISTS BECAUSE A PLANTED FAULT WENT UNCAUGHT. I excluded the LAG and
+    //   FIELD 3 from the difference advance, then planted "let them advance" and EVERY
+    //   testbench still passed. Cause: a lag written as a single value is (9,0,0,0), which
+    //   is a FIXED POINT of the advance -- it cannot drift, so the exclusion was invisible.
+    //   ⇒ only a lag with a NON-ZERO derivative lane can see it, and that is reachable in
+    //     practice: the console writes a FRAME, so a neighbour's lanes spill into the lag's.
+    //   ⇒ WITHOUT the exclusion the read window walks every tick; WITH it, it stays put.
+    begin
+      int first_v, last_v;
+      go = 0; @(posedge clk); go = 1; @(posedge clk);
+      // lanes shift head-first, so push r3,r2,r1,r0: lag = 9 carrying d1 = 1
+      push(4, 8'sh00); push(4, 8'sh00); push(4, 8'sd1); push(4, 8'sd9);
+      arm_clear=1; @(posedge clk); arm_clear=0; @(posedge clk);
+      #1 first_v = dut.lag_d_probe;
+      for (int k=0;k<400;k++) @(posedge clk);
+      #1 last_v = dut.lag_d_probe;
+      $display("--- E: lag written as (9,1,0,0). schedule value first=%0d last=%0d",
+               first_v, last_v);
+      chk("E: the lag reads 9 at the start", first_v, 9);
+      chk("E: A SCHEDULE DOES NOT DRIFT -- still 9 after 400 ticks", last_v, 9);
     end
 
     $display("=== %s (%0d errors) ===", errs==0?"PASS":"FAIL", errs);

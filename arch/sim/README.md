@@ -1,6 +1,6 @@
 # `manip_stack` — the full six-pair stack, in simulation
 
-**`072233Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
+**`072329Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
 (exit 0 = all pass; the script prints `NOT MEASURED` rather than a zero if a step could
 not be taken — CO order `071430Z`).
 
@@ -81,7 +81,67 @@ would let a huge magnitude read as balanced (planted fault F4).
 has drifted (F6). ⛔ `LIMBW = 25` is **measured** — I wrote 24 from arithmetic in my head and
 `magnitude.py`'s own check failed it: max |limb| is 5,385,076.
 
-## The four testbenches, and what each one actually covers
+## ⚑⚑⚑ FIELD 2 — FOUR ℤ[φ] LITERALS, AND IT BROKE THE VERDICT I HAD JUST PUSHED
+
+`python3 arch/field2.py` — re-derived off HIS `machine_init.hex` and HIS `tick`.
+
+| loop | Re⟨q,C(q)⟩ exact | step angle |
+|---|---|---|
+| 0 | `(0,-2)` = -2φ | 72° |
+| 1 | `(-2,0)` = -2 | 120° |
+| 2 | `(2,-2)` = -2/φ | 144° |
+| 3 | `(0,0)` | 180° |
+
+**Constant per loop, exactly, in integer ℤ[φ] — no trig, no table, no DSP.** Four literals in
+the source, which is the only way a constant is free.
+
+⛔⛔ **CONTRADICTION WITH MY OWN RECORD: I was carrying "144/120/108/90". Only 120 and 144
+reproduce.** 90° and 108° are **absent from all 7,140 pairwise relations** on the 120-vertex
+carrier, whose entire spectrum is `{72,120,144,180,216,240,288,360}` (the `360 x 60` being the
+60 antipodal pairs — the SU(2) double-cover signature). ⚠ `144/120/108/90` *is* the
+interior-angle run of decagon/hexagon/pentagon/square, so it is plausibly a real fact about a
+**different object**. It is not the step angle of `C`. **His record is not overwritten — this
+is recorded as a disagreement for him to resolve.**
+
+### ⛔⛔⛔ AND IT EXPOSED THREE REAL DEFECTS IN WHAT I HAD ALREADY PUSHED
+
+**1. `lin` was never the lineage identity.** I shipped
+`lin = ((r1-r0)==r2) && ((r2-r1)==r3)`. **Measured: it rejects 12 of 12 ticks of a
+proven-correct cubic stack, and rejects every non-zero constant** — i.e. exactly what field 2
+carries. There is **no constraint among the four lanes at one instant**; any four numbers are
+a valid cubic. The identity is **temporal**: `next(x_k) = x_k + x_{k+1}`. `lin` is deleted.
+
+**2. The stacks never advanced at all.** "Difference stack" was storage with a wrong checksum
+on it. The advance is now implemented, and verified **at the boundary**: load `(0,1,6,6)`, run
+the tick, lane 0 reproduces **n^3** — control fires (perturb `d3` -> diverges at term 3).
+⛔ Deliberately *not* verified by registering a previous copy and checking
+`next == prev[k]+prev[k+1]`: that compares my adder to itself, inside the box that is the
+suspect.
+
+**3. `dip` cannot be a per-instant arm.** A per-instant arm must be a **fixed point** of the
+advance, and **only the zero and the constant are**. `(5,-5,0,0)` becomes `(0,-5,0,0)` after
+one tick, so a dipole arm certifies for exactly one cycle then vetoes forever. The dipole is a
+relation on the **residual at the taps** (`rtl/dipole_cert.sv`, `arch/rtl/residual_taps.sv`) —
+it was never a property of a stack at an instant.
+
+### ⇒ FOUR KINDS OF PAIR. Every verdict bug in this module has been the same bug.
+
+| pair | kind | cert |
+|---|---|---|
+| 0 `FLD1` | static scaffold, **zero DOF** | all lanes zero — any difference is illegal |
+| 1 `FLD2` | the step angle, **constant per loop** | order-0 **and** a measured ℤ[φ] literal |
+| 2 `FLD3` | the focus **schedule** | abstains; its content drives the gate |
+| 3 `MAG` | a signed φ-**exponent** | balance **is** zero |
+| 4 `LAG` | a **schedule** | abstains |
+| 5 `SPARE` | null | abstains |
+
+⛔⛔ **AND THE VACUITY GUARD IS RETIRED ON PURPOSE.** An unwritten string is the **static
+state**, and the static geometry is **valid**: field 1 zero, field 2 at loop 3's literal
+`(0,0)`, magnitude balanced. **It must certify** — *"0 defines a state of balance."*
+⇒ **The consequence for testing is the whole point: a control can no longer be an ABSENCE.
+Every control is now an INJECTION THAT BREAKS A LAW.**
+
+## The six testbenches, and what each one actually covers
 
 `tb_stack` (13 checks) — the shift-chain write port and the extensibility claim.
 ⛔ **It passed all four negative controls below.** It does not touch the lag, the focus
@@ -100,6 +160,15 @@ samples `due` (the schedule) and `due` does not depend on `cert`.
  * **`cert[0]` survives at the due tick** — the lag pair must not veto it.
  * the latch arms.
 
+`tb_reset` (7 checks) — **a one-cycle reset must not leave X in the verdict.** It exists
+because a planted fault passed: every other testbench holds `!go` for four cycles, by which
+time the chain has settled, so the X survived exactly one edge and nothing sampled it.
+⛔ **A reset length is a test parameter, not a detail.**
+
+`tb_field2` (7 checks) — the advance at the boundary (n^3 + a divergence control), and field
+2's literals: a constant is a fixed point; a non-literal step is rejected; a literal at the
+wrong *order* is rejected.
+
 `tb_magcert` (17 checks) — the magnitude, exhaustively.
  * **A: all 31 exponents in `[−15,15]`**, limbs checked against **repeated ℤ[φ]
    multiplication inside the testbench** — the definition of `φⁿ`, not a second lookup.
@@ -109,7 +178,7 @@ samples `due` (the schedule) and `due` does not depend on `cert`.
  * **D/E/F in `manip_stack`:** magnitude balanced → live, certifies, string certifies;
    inject exponent 1 → **the magnitude vetoes the string**; renormalize → it recovers.
 
-## ⛔ Ten planted faults, caught across four testbenches and the generator gate
+## ⛔ Sixteen planted faults — and TWO passed first, which is why two testbenches exist
 
 An audit that can pass dirty is not an audit. Each fault was planted in
 `arch/rtl/manip_stack.sv`, the committed runner was run from repo paths, and the file was
@@ -127,6 +196,20 @@ restored (0 `PLANTED` markers remaining, clean run back to `=== ALL SIM CHECKS P
 | **F4** out-of-domain clamps instead of reporting | `tb_magcert` C | 1 |
 | **F5** the table index off by one | `tb_magcert` A + B (5 checks) | 1 |
 | **F6** `mag_table.vh` hand-edited away from its generator | the drift gate + `tb_magcert` A | 1 |
+| **F7** the advance uses `x_k + x_{k+2}` | `tb_field2` A + B | 1 |
+| **F8** field 1 accepts a non-zero difference | `tb_stack` | 1 |
+| **F9** field 2's literal check removed | `tb_stack` | 1 |
+| **F10** field 2's order-0 check removed | `tb_field2` E | 1 |
+| **F11** `live` sourced from the clearing chain at `!go` | ⛔ **passed first** -> `tb_reset` | 1 |
+| **F12** the lag and field 3 allowed to advance | ⛔ **passed first** -> `tb_stack2` E | 1 |
+
+⛔⛔ **F11 AND F12 BOTH PASSED THE FIRST TIME I PLANTED THEM, AND THAT IS THE MOST USEFUL
+RESULT IN THIS FILE.** F12 was invisible because a lag written as a single value is `(9,0,0,0)`
+— a **fixed point**, so it cannot drift; only a lag carrying a non-zero derivative lane can
+see it, and that is reachable in practice because the console writes a **frame**, so a
+neighbour's lanes spill into the lag's. F11 was invisible because of reset length.
+**A fix no test distinguishes is a guess, so each got a test that distinguishes it: the lag
+now drifts 9 -> 154 over 400 ticks without the exclusion, and a one-cycle reset shows the X.**
 
 ## Extensibility — measured, because my own claim failed its own test once
 

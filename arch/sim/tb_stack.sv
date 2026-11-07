@@ -20,7 +20,13 @@ module tb_stack;
     else if (g!==w)    begin $display("  FAIL %s: got %0d want %0d",s,g,w); errs++; end
     else $display("  ok   %s = %0d",s,g);
   endtask
-  task push(int p, int v); begin wr_pair=p; wr_lane=v; wr_shift=1; @(posedge clk); wr_shift=0; @(posedge clk); end endtask
+  // ⛔⛔ RACE, AND IT COST ME A FALSE "the injection does nothing". Deasserting wr_shift
+  //   IMMEDIATELY after @(posedge clk) puts the write in the SAME TIME STEP as the edge, so
+  //   two always_ff blocks in the DUT can sample DIFFERENT values of it -- the chain saw 1
+  //   and shifted, the commit register saw 0 and never loaded. A standalone probe that held
+  //   wr_shift for a whole cycle showed the DUT path was correct all along.
+  //   ⇒ HOLD THE STROBE PAST THE EDGE: #1 before deasserting.
+  task push(int p, int v); begin wr_pair=p; wr_lane=v; wr_shift=1; @(posedge clk); #1 wr_shift=0; @(posedge clk); end endtask
 
   initial begin
     repeat(2) @(posedge clk); go=1; @(posedge clk);
@@ -34,46 +40,80 @@ module tb_stack;
     // 540 ticks = 180 deg = the global antipode
     $display("    (540 ticks = 180 deg: deg here = %0d)", deg);
 
-    // ---- 2. NEG CONTROL: nothing written -> no FIELD stack is live -> no cert.
-    // ⛔ pair_used IS NO LONGER 0 HERE, AND THAT IS THE POINT: MAGPAIR (bit 3) is
-    //   STRUCTURALLY ALWAYS LIVE, because a balanced magnitude IS all-zero and must
-    //   certify rather than abstain. 6'b001000 = 8. any_cert must STILL be 0 -- the
-    //   vacuity guard moved to pair_fieldlive precisely so this stays true.
-    chk("NEG: any_cert with all stacks null", any_cert, 0);
-    chk("NEG: pair_used == MAGPAIR only (8)", pair_used, 8);
-    chk("NEG: the magnitude CERTIFIES at balance", pair_ok[3], 1);
+    // ---- 2. THE STATIC STATE CERTIFIES, AND THAT IS NOT A BUG.
+    // ⛔⛔ I had a "NEG: any_cert with all stacks null == 0" check here and it was WRONG.
+    //   An unwritten string IS the static geometry, and the static geometry is VALID:
+    //   field 1 zero (zero DOF), field 2 at loop 3's measured literal (0,0), magnitude
+    //   balanced. It MUST certify -- "0 defines a state of balance."
+    //   ⇒ THE CONSEQUENCE: a control can no longer be an ABSENCE. Every control below is
+    //     AN INJECTION THAT BREAKS A LAW.
+    chk("STATIC: the unwritten machine certifies", any_cert, 1);
+    // pair_used = the three LAW pairs: FLD1(0) | FLD2(1) | MAG(3) = 6'b001011 = 11.
+    // FLD3(2), LAG(4) and SPARE(5) are SCHEDULES/NULL and never make a claim.
+    chk("STATIC: the three LAW pairs are live (11)", pair_used, 11);
+    chk("STATIC: all three certify",                 pair_ok[3:0], 4'b1111);
+    chk("STATIC: the SPARE never claims",            pair_used[5], 0);
+    chk("STATIC: FIELD 3 never claims (it is a schedule)", pair_used[2], 0);
 
-    // ---- 3. PUSH A VALID DIPOLE into pair 0 and check THAT PAIR certifies.
-    //    the chain shifts head-first, so push lanes in REVERSE: r3,r2,r1,r0
-    //    a dipole: r1 == -r0. choose r0=5, r1=-5=251, and lineage lanes consistent:
-    //    r2 = r1-r0 = -10, r3 = r2-r1 = -5
-    push(0, 8'she_fb);     // r3 = -5
-    push(0, 8'shf6);       // r2 = -10
-    push(0, 8'shfb);       // r1 = -5
-    push(0, 8'sh05);       // r0 = +5
-    @(posedge clk);
-    $display("--- after pushing a dipole into pair 0: pair_used=%b pair_ok=%b certs=%0d",
+    // ---- 3. CONTROL: FIELD 1 HAS ZERO DOF, so ANY non-zero difference is illegal.
+    push(0, 8'sh00); push(0, 8'sh00); push(0, 8'sh00); push(0, 8'sh05);
+    @(posedge clk); #1;
+    $display("--- injected 5 into FIELD 1 (zero DOF): pair_used=%b pair_ok=%b certs=%0d",
              pair_used, pair_ok, $countones(cert));
-    chk("pair 0 is now USED",      pair_used[0], 1);
-    chk("pair 0 CERTIFIES",        pair_ok[0],   1);
-    // bit 3 (MAGPAIR) is always live, so 5:1 reads 6'b00100 >> 1 = 4, not 0.
-    chk("pairs 1,2,4,5 still unused", {pair_used[5:4], pair_used[2:1]}, 0);
-    chk("MAGPAIR still live and balanced", {pair_used[3], pair_ok[3]}, 3);
+    // ⛔ `any_cert` IS AN OR OVER 84 STRINGS. Injecting into string 0 cannot drop it -- the
+    //   other 83 are static and still certify. Checking any_cert here was the SAME
+    //   aggregate-masking error as sampling |due earlier. Check the STRING, and the count.
+    chk("CONTROL: FIELD 1 rejects a non-zero difference", pair_ok[0], 0);
+    chk("CONTROL: the INJECTED STRING stops certifying",  cert[0],    0);
+    // ⛔ $countones into a 64-bit arg carried junk in the upper bits (read 2^33+83).
+    //   Cast it. A checker that compares a polluted width is not comparing the quantity.
+    chk("CONTROL: and exactly 83 of 84 still do",         32'($countones(cert)), 83);
 
-    // ---- 4. CONTROL: push a BROKEN stack into pair 1 -> that pair must FAIL
-    push(1, 8'sh01); push(1, 8'sh01); push(1, 8'sh01); push(1, 8'sh07);
-    @(posedge clk);
-    $display("--- after a BROKEN stack into pair 1: pair_used=%b pair_ok=%b", pair_used, pair_ok);
-    chk("pair 1 is USED",            pair_used[1], 1);
-    chk("CONTROL: pair 1 FAILS",     pair_ok[1],   0);
-    chk("pair 0 still certifies",    pair_ok[0],   1);
+    // ---- 4. and it RECOVERS when the injection is undone
+    // ⛔ ONE zero is not a clear: the chain SHIFTS, so pushing a single 0 leaves (0,5,0,0)
+    //   and FIELD 1 correctly still fails. Clearing a stack takes LANES pushes.
+    push(0, 8'sh00); push(0, 8'sh00); push(0, 8'sh00); push(0, 8'sh00);
+    @(posedge clk); #1;
+    $display("--- FIELD 1 restored to zero: pair_ok=%b certs=%0d", pair_ok, $countones(cert));
+    // ⛔⛔ AND HERE IS A REAL PROPERTY OF A SHIFT CHAIN THAT I HAD NOT RECKONED WITH:
+    //   the chain is SHARED ACROSS STRINGS. Pushing 4 zeros to clear string 0 shifts the
+    //   injected 5 into chain[0][4] -- which is STRING 1's lane 0. So string 0 recovers and
+    //   STRING 1 NOW CARRIES THE DISPLACED INJECTION. pair_ok[0] is the AND over all 84
+    //   strings, so it stays 0, correctly. The console writes a FRAME, not a string.
+    chk("the INJECTED STRING recovers",        cert[0], 1);
+    chk("and the 5 MOVED to string 1",         cert[1], 0);
+    chk("so exactly 83 of 84 certify",         32'($countones(cert)), 83);
+
+    // ---- 5. CONTROL: FIELD 2 rejects a step that is not one of the four MEASURED literals
+    push(1, 8'sh00); push(1, 8'sh00); push(1, 8'sh00); push(1, 8'sh07);
+    @(posedge clk); #1;
+    $display("--- injected step 7 into FIELD 2 (not in {0,-2,2}): pair_ok=%b", pair_ok);
+    chk("CONTROL: FIELD 2 rejects a non-measured step angle", pair_ok[1], 0);
+    chk("CONTROL: and the injected string stops certifying",  cert[0],    0);
+    // -2 is loop 1's measured literal. Four pushes, because the stack must be ORDER 0 --
+    // one push would leave (-2,7,0,0), which is the right value at the WRONG order.
+    // ⛔ PUSH ORDER: the chain shifts HEAD-FIRST, so the LAST value pushed lands in lane 0.
+    //   Writing -2,0,0,0 produced (0,0,0,-2) -- the literal at lane 3, order 3 not order 0,
+    //   correctly rejected. Push the lanes in REVERSE: r3,r2,r1,r0.
+    push(1, 8'sh00); push(1, 8'sh00); push(1, 8'sh00); push(1, 8'shfe);
+    @(posedge clk); #1;
+    $display("    live[1][0] = %0d %0d %0d %0d", $signed(dut.live[1][0][0]),
+             $signed(dut.live[1][0][1]), $signed(dut.live[1][0][2]), $signed(dut.live[1][0][3]));
+    chk("FIELD 2 certifies on a MEASURED literal at string 0", dut.pair_cert[0][1], 1);
 
     // ---- 5. the SPARE abstains: never written, must stay unused and not veto
     chk("SPARE (pair 5) unused",     pair_used[5], 0);
 
     // ---- 6. readback: the console can see each chain head
     $display("--- rd_head per pair: %h", rd_head);
-    chk("rd_head[0] == last pushed to pair 0", rd_head[0*W +: W], 8'sh05);
+    // ⛔ this check USED to read rd_head[0] expecting 5, but step 4 pushes 0 back into
+    //   pair 0 to prove recovery, so chain[0][0] is legitimately 0 by here. Retargeted to
+    //   the last value actually written: -2 into FIELD 2. A check whose expectation is
+    //   stale relative to the stimulus is not a check.
+    // the last push to pair 1 is the -2 (lanes go in reverse, so the literal lands at
+    // lane 0), and rd_head is the chain HEAD. ⛔ I had this at 0 for one run, from the
+    // previous forward push order -- an expectation that trails the stimulus is not a check.
+    chk("rd_head[1] == last pushed to pair 1 (-2)", $signed(rd_head[1*8 +: 8]), -2);
 
     $display("=== %s (%0d errors) ===", errs==0?"PASS":"FAIL", errs);
     $finish;
