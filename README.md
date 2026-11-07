@@ -1,6 +1,14 @@
 # icosian-216-coresident
 
-> ⚑⚑ **READ [M14](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) AND
+> ⚑⚑ **READ [M15](MILESTONES/M15-T5-INJECTION-VERIFIED-ON-SILICON-070450Z.md) FIRST — T5 IS
+> CLOSED.** Injection verified on silicon with **both** controls: 25,920/25,920 against the
+> injection oracle, and **25,919/25,920 against the no-injection oracle** — it fails there on
+> exactly the one node predicted, so the injection is provably doing work. One plate, one of
+> 120 local slots, one post-tick override; the value crossed from plate 0 to **plate 12** on the
+> existing seams. ⛔ M15 also records a defect found in my own oracle (it was parsing
+> `cell6_4.sv`, not the built `cell6_inj.sv`) and the proof that M13/M14 survive it.
+>
+> ⚑⚑ **THEN [M14](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) AND
 > [M13](MILESTONES/M13-THE-INJECTABLE-216-IS-ON-SILICON-070340Z.md) FIRST.** The injectable 216
 > is on silicon and verified **25,920/25,920 against an RTL-parsed oracle**, and M14 is its full
 > benchmark: **measured fmax 124.999 MHz** (1.84× the 68.07 MHz static bound), 2.913 W vectorless,
@@ -33,6 +41,7 @@ conventional-arithmetic reference decoders used here only as controls).
 | `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
 | `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
 | `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
+| **`ring216_inj` + INJECTION** | **T5 CLOSED:** 25,920/25,920 with a one-node override on tick 1; the no-injection oracle fails on exactly the predicted node. Value moved plate 0 → **plate 12** on existing seams | `perm_from_rtl.py`, **positive AND negative** control, smear count 2/2, 180-cycle site |
 | **`ring216_inj`** | **25,920/25,920 nodes** at 9 commanded ticks, **full-dump clean to 124.999 MHz** (fails 5 nodes at 142.9, all bit 5, blocks 4–5) | an **RTL-parsed** oracle, `analysis/perm_from_rtl.py`, with a planted positive control |
 | `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71.4, 76) MHz** — 18 points, monotonic. 213 MHz is bimodal (M07 §8) | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
 
@@ -70,6 +79,7 @@ still readable, even if it wasn't perfect."*
 
 | # | DTG | milestone | reports |
 |---|---|---|---|
+| M15 | `070450Z NOV 26` | ⚑ [**T5 INJECTION VERIFIED ON SILICON**](MILESTONES/M15-T5-INJECTION-VERIFIED-ON-SILICON-070450Z.md) — 25,920/25,920 vs the injection oracle **and 25,919/25,920 vs the NO-injection oracle**, differing on exactly the predicted node `F⁸(2)` = plate 12 slot 98. Single-tick override confirmed by smear count; 180-cycle site. ⛔ Records an oracle defect (parsed `cell6_4.sv`, build uses `cell6_inj.sv`) and proves the permutations identical, so M13/M14 stand. | `reports/v02/` |
 | M14 | `062230Z NOV 26` | ⚑ [**FULL 216 BENCHMARK + TOPS HEADROOM**](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) — measured fmax **124.999 MHz** at 25,920/25,920 (1.84× the static bound); 2.913 W vectorless; **92.9% of all logic is address decode**, an injectable cell costs **357×** a plain one; headroom is **FF-bound ~1.45×**. ⛔ Retracts a 142.9 MHz claim made from a 6.67% subsample. | `reports/v02/` |
 | M01 | `061249Z NOV 26` | A+B coresident 216 routed, bitstream, **no injection** — the control arm | `reports/v01/` |
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |

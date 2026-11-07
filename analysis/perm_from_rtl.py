@@ -35,7 +35,14 @@ def parse_exports(path):
         out[nm[:2]] = [lanes[i] for i in sorted(lanes)]
     return out
 
-def build(cell="cell6_4.sv", en3=True, en4=True):
+def build(cell="cell6_inj.sv", en3=True, en4=True):
+    """⛔ DEFAULT IS cell6_inj.sv BECAUSE THAT IS WHAT THE BITSTREAM IS BUILT FROM
+    (`tcl/build216inj.tcl:46` reads cell6_inj.sv / ring36_inj.sv / ring216_inj.sv).
+    This default used to be `cell6_4.sv` -- the control arm's cell -- which is the M09 mistake
+    one level up: an oracle must parse THE ARTIFACT UNDER TEST. It happened to agree, and that
+    was verified at `070430Z`, not assumed: both files have 720 writes, identical write maps,
+    identical export maps, and an identical 25,920-node permutation. The only difference is the
+    injection override block, which does not touch `ns[]`. ⇒ The M13/M14 results stand."""
     w = parse_cell(os.path.join(RTL, cell))
     e = parse_exports(os.path.join(RTL, cell))
     NC, NB3 = 6, 6

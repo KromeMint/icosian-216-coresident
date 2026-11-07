@@ -47,16 +47,56 @@ def read_dump(path):
     return d, ticks
 
 
-def expected(nticks):
-    """state_N[x] = seed[P^N(x)] -- P is the PULL map ns[dest] = sq[src]."""
+def expected(nticks, inj=None):
+    """state_N[x] = seed[P^N(x)] -- P is the PULL map ns[dest] = sq[src].
+
+    With injection (inj = (global_node, value)) the hardware contract is ONE post-tick override
+    on TICK 1 ONLY: ring216_inj samples inj_arm at run start, so `armed` is high for the first
+    tick and cleared after it, and cell6_inj applies `ov = ns` then overrides. Therefore
+
+        state_1[x] = val                     if x == inj_node
+                   = seed[P[x]]              otherwise
+        state_N[x] = state_1[P^(N-1)[x]]
+
+    ⇒ state_N[x] = val if P^(N-1)[x] == inj_node else seed[P^N[x]]
+
+    ⛔ This is the contract Jip caught the old console violating: holding inj_en high across the
+       whole run smears inj_val along the orbit while the oracle predicts ONE node.
+    """
     P = build()
     if any(v is None for v in P):
         raise SystemExit("⛔ the RTL oracle has undriven nodes -- fix that before comparing")
-    cur = list(range(len(P)))
-    for _ in range(nticks):
+    if inj is None:
+        cur = list(range(len(P)))
+        for _ in range(nticks):
+            cur = [P[x] for x in cur]
+        return {(n // NSLOT, n % NSLOT): seed_value(cur[n] // NSLOT, cur[n] % NSLOT)
+                for n in range(len(P))}
+    node, val = inj
+    cur = list(range(len(P)))                     # after this loop cur[x] = P^(N-1)[x]
+    for _ in range(max(nticks - 1, 0)):
         cur = [P[x] for x in cur]
-    return {(n // NSLOT, n % NSLOT): seed_value(cur[n] // NSLOT, cur[n] % NSLOT)
-            for n in range(len(P))}
+    out = {}
+    for n in range(len(P)):
+        y = cur[n]
+        if nticks >= 1 and y == node:
+            out[(n // NSLOT, n % NSLOT)] = val
+        else:
+            z = P[y] if nticks >= 1 else y
+            out[(n // NSLOT, n % NSLOT)] = seed_value(z // NSLOT, z % NSLOT)
+    return out
+
+
+def orbit_len(node):
+    P = build()
+    F = [0] * len(P)
+    for d, s in enumerate(P):
+        F[s] = d
+    n, x = 1, F[node]
+    while x != node:
+        n += 1
+        x = F[x]
+    return n
 
 
 def score(dump, exp):
@@ -69,6 +109,10 @@ def main():
     ap.add_argument("dump")
     ap.add_argument("--ticks", type=int, default=None,
                     help="override; default is the TICKS_DONE the hardware reported")
+    ap.add_argument("--inject", nargs=4, type=int, metavar=("BLK", "PLATE", "SLOT", "VAL"),
+                    help="expect ONE post-tick override on tick 1. BLK selects the block; the "
+                         "injectable cell in block b is cell b (ring216_inj passes INJ_CELL(b)), "
+                         "so the global plate is blk*36 + blk*6 + PLATE.")
     a = ap.parse_args()
 
     dump, hw_ticks = read_dump(a.dump)
@@ -81,7 +125,20 @@ def main():
     print(f"nodes : {len(dump)} of {full}" + ("   ⚠ SUBSAMPLE (strided)" if len(dump) < full else "   FULL"))
     print(f"ticks : {n}  (from {src})")
 
-    exp = expected(n)
+    inj = None
+    if a.inject:
+        blk, plate, slot, val = a.inject
+        gp = blk * 36 + blk * 6 + plate          # INJ_CELL(b) == b: the diagonal
+        node = gp * NSLOT + slot
+        ol = orbit_len(node)
+        print(f"inject: blk {blk} -> cell {blk}, plate {plate} => global plate {gp}, slot {slot}")
+        print(f"        global node {node}, value {val}, orbit length {ol}"
+              + ("" if ol == 180 else f"   ⚠ NOT a 180-cycle site"))
+        if n >= 1 and ol in (30, 90) and n % 90 == 0:
+            print(f"  ⛔ DEGENERATE: P^{n} fixes every {ol}-cycle node. This test proves nothing.")
+        inj = (node, val)
+
+    exp = expected(n, inj)
     hit, tot = score(dump, exp)
 
     # ⛔ POSITIVE CONTROL -- corrupt one node and require the score to drop.
@@ -93,6 +150,21 @@ def main():
     print(f"\nCONTROL : one node corrupted -> {chit}/{tot}"
           f"   {'FIRED (comparison is live)' if chit < hit else '⛔ DID NOT FIRE'}")
     print(f"RESULT  : {hit}/{tot} = {100.0*hit/tot:.3f}%")
+
+    if inj:
+        # ⛔ SMEAR DETECTOR. A single-tick override puts the value on ONE node. An override held
+        #    across the whole run puts it on one node PER TICK along the orbit. Count, don't trust.
+        node, val = inj
+        got = sum(1 for v in dump.values() if v == val)
+        want = sum(1 for v in exp.values() if v == val)
+        print(f"SMEAR   : nodes holding {val} -> silicon {got}, oracle {want}", end="")
+        if got > want:
+            print(f"   ⛔⛔ SMEAR: {got-want} EXTRA. The override was held across more than one"
+                  f" tick -- that is the exact defect the fabric sequencer exists to prevent.")
+        elif got < want:
+            print(f"   ⛔ FEWER than predicted -- the injection may not have fired at all.")
+        else:
+            print("   OK (single-tick override confirmed by count)")
 
     if chit >= hit:
         raise SystemExit("\n⛔⛔ THE POSITIVE CONTROL DID NOT FIRE. The comparison is not testing\n"
