@@ -608,3 +608,30 @@ label has no limbs at all. Two different arguments, same conclusion.
 
 ⚠ `arch/rtl/manip_console_dip.sv` is kept as the record of the wrong wiring. The residual
 subtraction is not yet built, so **that file's verdict is known-wrong and is NOT a result.**
+
+## ⚑⚑ THE VERDICT, WIRED CORRECTLY AND VERIFIED — `residual_taps.sv`, 6,502 LUT, 0 DSP, 0 CARRY
+
+`residual[n] = up[n] − base[n]` limb-wise in ℤ[φ], then `dipole_cert` at the 84 orbit taps.
+
+⚑ **AND THE DOWN ARM IS NOT STORED.** It is never injected, so it IS the base field, and the
+base is **generated** (`|⟨g5,g6⟩| = 120 == machine_init.hex`, any vertex in ≤9 multiplies).
+One state, not two — the limb-wise subtraction is the only arithmetic in the whole verdict.
+
+```
+                                   LUT   per tap   DSP   CARRY
+residual_taps  W=8, 84 taps      6,502     77.4      0      0
+(the WRONG raw-field version)    2,806     33.4      0      0
+```
+2.3× the wrong version, still **carry-free at W=8**. The subtraction costs ~44 LUT/tap.
+
+**SIM: PASS, 0 errors, with six controls —**
+```
+up == base everywhere              quiet                     ok
+identical NONZERO fields           quiet                     ok  <- catches field-not-residual
+a real dipole (3,-2)/(2,-1)        ACTIVE and CERTIFIES      ok  certs = 1 of 84
+a non-dipole residual              ACTIVE, does NOT certify  ok
+```
+`certs = 1 of 84` — **one located, self-certified perturbation**, with no reference arm and no
+stored copy, exactly as `dipole_cert`'s header promises. ⚑ The second negative control is the
+load-bearing one: **identical NONZERO fields read quiet**, which is precisely the failure the
+raw-field wiring had (it reported 84/84 off balance with and without an injection).
