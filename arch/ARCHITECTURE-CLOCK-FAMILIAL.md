@@ -635,3 +635,42 @@ a non-dipole residual              ACTIVE, does NOT certify  ok
 stored copy, exactly as `dipole_cert`'s header promises. ⚑ The second negative control is the
 load-bearing one: **identical NONZERO fields read quiet**, which is precisely the failure the
 raw-field wiring had (it reported 84/84 off balance with and without an injection).
+
+# ⚑⚑⚑ THE INTEGRATED STACK, MEASURED AS ONE DESIGN — `stack72.sv`
+
+⛔ I had been quoting **~7,100 LUT as a SUM** of three separately-synthesised pieces. A sum of
+parts is **derived, not measured**. Integrated and synthesised:
+
+```
+stack72, W=8 (NB=16, two golden-field limbs)     LUT 5,832  =  5.0% of the part
+                                                 FF 99,362  = 42.4%
+                                                 DSP 0 · CARRY 0 · SRL 0
+                                                 LL 1 · WNS +6.648 · WHS +0.109
+```
+**Lower than the sum — integration shared logic.**
+
+## The per-instance split, and it CONFIRMS "the down arm is free"
+
+```
+u_up     FF 69,121   LUT 1,345   expect 69,120   ratio 1.0000   fully present
+u_base   FF 30,241   LUT     1   expect 69,120   ratio 0.4375   56% PROVEN UNNECESSARY
+u_v      FF      0   LUT 4,486                                  pure combinational
+total    FF 99,362   LUT 5,832
+```
+⇒⇒ **The base arm kept 44% of its flops and ONE LUT.** Vivado proved the rest is a rotation of
+constants and deleted it — which is precisely the architectural claim that the base is
+**generated, not stored**. The tool arriving at it independently is confirmation, not an
+artifact. ⚑ And the **up** arm is at ratio **1.0000**, so the state that matters is all there.
+
+## What the whole night's stack costs, all measured with controls
+
+| piece | measured | against |
+|---|---:|---|
+| the engine (36-plate arm) | **7 LUT** | 99,476 with address injection + a seed port |
+| full-reach injection, 84 orbit ports | **588 LUT** | 99,476 for a 4,320-way address decode (169×) |
+| the verdict, `dipole_cert` on the residual at 84 taps | **6,502 LUT**, 0 DSP, 0 CARRY | ~213,000 per-node (76×) |
+| **integrated `stack72`** | **5,832 LUT, 5.0% of the part** | the 216's 49,930 readout + 30,010 injection decode |
+
+⛔ NOT MEASURED: place-and-route (these are OOC synthesis numbers), fmax, power, and silicon.
+⛔ The clock family, the per-orbit lag and the phase odometer are **not** in `stack72` — it is
+engine + injection + verdict only.
