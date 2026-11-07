@@ -19,7 +19,7 @@ Checks, each printing OBSERVED values and a verdict:
   7  right-H6 equivariance: N_fail = #{x : P(R~(x)) != R~(P(x))}
   8  joint orbits of <P^30, R~>: direct product or constrained
 """
-import json, sys, os
+import json, sys, os, argparse
 from collections import Counter
 from math import gcd
 
@@ -77,6 +77,27 @@ def cycles(p):
         while not seen[x]: seen[x] = True; o.append(x); x = p[x]
         out.append(o)
     return out
+def build_rtl(cell):
+    """⛔⛔ THE POINT OF THIS ADDITION. Every result this script printed described the
+    JSON MODEL, not the hardware -- which is exactly how M09 survived: `verify_216.py`
+    validated the model against itself and a 25,920-node silicon dump was needed to find
+    that the two disagreed. A model not parsed from the artifact under test is a second
+    opinion, not an oracle.
+    `perm_from_rtl.py` parses the RTL with always_comb last-write-wins semantics.
+    MEASURED difference, cell6_inj.sv vs this JSON model (mode AB):
+        RTL   {30: 648,          180: 36}   684 orbits
+        JSON  {30: 540, 90: 36,  180: 36}   612 orbits   -- 5.00% of nodes differ
+    And cell6_fwd_inj.sv (M16, now on silicon) MATCHES the JSON model."""
+    sys.path.insert(0, HERE)
+    from perm_from_rtl import build as _b
+    pull = _b(cell)                      # pull map: pull[dest] = src
+    if any(v is None for v in pull):
+        sys.exit("⛔ the RTL oracle has undriven nodes")
+    push = [0]*len(pull)
+    for d, sr in enumerate(pull):
+        push[sr] = d                     # this script's P is a PUSH map
+    return push
+
 def build(mode):
     NP = 216; P = [0]*(NP*120)
     for p in range(NP):
@@ -106,8 +127,16 @@ for nm, ss in (("SEAM1",S1),("SEAM2",S2),("SEAM3",S3),("SEAM4",S4)):
     d = Counter(fib[s] for s in ss)
     print(f"   {nm}: {len(d)} right-H6 fibers, counts {sorted(d.values())}, "
           f"whole fibers {sum(1 for v in d.values() if v==6)}")
-for mode in ("A","B","AB"):
-    P = build(mode); N = len(P); orbs = cycles(P)
+ap = argparse.ArgumentParser()
+ap.add_argument("--rtl", metavar="CELL",
+                help="verify the RTL instead of the JSON model, e.g. cell6_inj.sv or "
+                     "cell6_fwd_inj.sv. THIS IS THE ORACLE; the JSON is a second opinion.")
+ap.add_argument("--seams", default=None)
+_a, _ = ap.parse_known_args()
+MODES = [f"RTL:{_a.rtl}"] if _a.rtl else ["A","B","AB"]
+for mode in MODES:
+    P = build_rtl(_a.rtl) if _a.rtl else build(mode)
+    N = len(P); orbs = cycles(P)
     cnt = Counter(len(o) for o in orbs); order = 1
     for l in cnt: order = order*l//gcd(order, l)
     pk = lambda x,k: [x := P[x] for _ in range(k)][-1] if k else x
