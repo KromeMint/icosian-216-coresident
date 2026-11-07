@@ -4,3 +4,6 @@ reports/**/top_216inj_holdfix_FAILED.dcp
 reports/**/top_216inj_holdfix3.dcp
 __pycache__/
 *.pyc
+.Xil/
+*.jou
+*.log

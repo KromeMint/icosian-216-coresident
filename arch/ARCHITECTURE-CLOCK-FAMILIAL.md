@@ -296,3 +296,60 @@ with the decode  (79,940)  + LUTRAM (57,600) = 137,540 / 117,120 = 117%   DOES N
 2. At 216 scale **142 b/node is slightly UNDER** the ~155 b the field list wants. The 72 has 2.7x
    room; the 216 would be tight.
 ⚠ The `LUT as Memory = 20` currently on `main` is hold-fix route-thru, not a design decision.
+
+# ⛔⛔ MEASURED `071210Z`: THE SYNCHRONOUS TICK FORBIDS A FAT NODE
+
+First synthesis of a fattened plate (`arch/rtl/fatnode_plate.sv`, generated and
+bijection-gated by `arch/gen_fatnode.py`). **OOC synth on `xck26`, one plate, 120 nodes:**
+
+```
+        LUT     RAMCELL   FF       LL   datapath
+W=7     1,517      0        847     5   1.560 ns
+W=32    6,301      0      3,872     5   1.560 ns
+W=128  26,068      0     15,488     8   2.114 ns
+```
+
+⛔ **`RAMCELL = 0`. LUTRAM DID NOT INFER, despite `ram_style = "distributed"`.** The FF count
+is exactly `128*120 + 128 = 15,488`, so Vivado built flip-flops.
+
+**THE MECHANISM, and it is structural, not a tool quirk:** a distributed RAM has **ONE write
+port**. The synchronous tick writes **all 120 slots every cycle**. Vivado had no legal choice.
+
+⇒⇒ **SO THE 7-BIT POINTER WAS NEVER A FALSE ECONOMY — IT WAS FORCED.** Flops cap at 234,240 on
+this part ⇒ **27 bits/node for the 72 engine**. Every per-node budget earlier in this document
+assumed LUTRAM and is **WRONG for a synchronous tick.** 26,068 LUT/plate x 72 = 1.88 M LUT = 16x
+the part. ⛔ I argued the opposite for several messages tonight; this supersedes it.
+
+**Where the LUT actually went** (isolated by hierarchical name):
+```
+store   (flop array + its hold/load mux)  15,531 LUT
+tap_q   (the lagged 30-way read)           5,293 LUT
+loop_zero (the 120x128-bit zero test)      5,190 LUT
+ns, ov  (THE TICK + THE INJECTION)             0 LUT   <- group closure, free, again
+```
+⇒ The tick is free at 128 bits/node exactly as it is at 7. **Everything that costs is the node
+being fat and the readout of a fat node** — the same shape as the 216's 92.9% finding.
+⛔ And two claims of mine die here: the verdict is **not** free (5,190 LUT), and "the lag is the
+operand" is cheap in **control** (5 b/loop) but **not** in readout at this width (5,293 LUT).
+
+## ⚑⚑ AND THIS IS WHY THE PROPAGATING TICK IS THE ARCHITECTURE, NOT A TIMING FIX
+
+CO `071000Z`: *"the tick doesn't agree globally. it propagates… when the tick of one rung closes,
+it is the opening for the adjacent node in the next radial rung."*
+
+If only a fraction of slots update per cycle, the store has **one write per cycle per bank** —
+exactly LUTRAM's budget. **A wavefront makes the fat node physically possible.** I had been
+treating it as a hold fix; it is the storage enabler, and that is a stronger claim than the one
+this branch opened with.
+
+`arch/rtl/fatnode_wave.sv` is the test: the same bijection, the same fixed wires, staged into
+**30 phase groups x 4 slots = 120** (gated: every `(group, index)` pair used exactly once, one
+write per bank per cycle). The verdict is taken on one group per cycle and accumulated over the
+30; the tap becomes a **compare against the phase**, not a mux, because the lag is constant per
+loop. 30 cycles == one tick.
+
+⛔ **RESULT NOT IN YET** — synthesis was running when the board was stowed `071215Z`.
+⛔ **AND THE STAGED ORDER HERE IS NOT CLAIMED TO BE THE PHYSICAL WAVEFRONT.** The real rung
+order is the seam structure, measured: `SEAM1` plate+1, `SEAM2` cell+1, `SEAM4` block+1, 12 slots
+each, 2,592 nodes apiece on the 216. Grouping by loop position is a legitimate wavefront on one
+plate and is the cheapest thing that answers the RAM question. Nothing more.
