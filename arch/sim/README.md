@@ -1,6 +1,6 @@
 # `manip_stack` — the full six-pair stack, in simulation
 
-**`072212Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
+**`072233Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
 (exit 0 = all pass; the script prints `NOT MEASURED` rather than a zero if a step could
 not be taken — CO order `071430Z`).
 
@@ -26,11 +26,62 @@ reporting to the manip_console's compute stack."*
 | 0 | field 1 — the static scaffold | difference stack, **certified** |
 | 1 | field 2 — the tick / step angle | difference stack, **certified** |
 | 2 | field 3 — the density wave | difference stack, **certified** |
-| 3 | the magnitude pair | difference stack, **certified** |
+| 3 | **the magnitude pair** (`MAGPAIR`) | a signed **φ-exponent** — **always live, certifies on ZERO** |
 | 4 | **the tick-lag** (`LAGPAIR`) | a **schedule** — a control top, **abstains** |
 | 5 | `SPARE = NPAIR-1`, declared and unused | null, **abstains** |
 
-## The three testbenches, and what each one actually covers
+## ⚑⚑⚑ THE MAGNITUDE PAIR — AND THERE IS NO SQUARE ROOT
+
+Re-derived from HIS `machine_init.hex` via his `regenerate_codebook.py`:
+`python3 arch/magnitude.py` (exit 2 + `NOT MEASURED` if his artifacts are absent — it never
+falls back to a model of mine, which was the M09 defect).
+
+| measured | consequence |
+|---|---|
+| `na==4 && nb==0` on **120/120** carrier vertices | `rtl/norm_cert.sv`'s premise holds |
+| `φⁿ == (F_{n−1}, F_n)` for **all integer n**, negative included | exponent→limbs is a Fibonacci **lookup**; `m → −m` needs no new circuit |
+| scaling a vertex by `φᵏ` scales the norm by `φ^(2k)` | **the injected exponent arrives DOUBLED, hence always EVEN** |
+| `nb==0 ⟺ m==0` over `m ∈ [−30,30]` | nothing else cancels the φ-lane |
+| ⛔ `na==4` **ALIASES at m=1**: `4·φ² = (4,4)` | the a-lane reads "normalized" while the φ-lane does not |
+
+⇒⇒ **THERE IS NO SQUARE ROOT CIRCUIT AND THERE NEVER WAS.** The norm's exponent is `2m`,
+always even, so the "root" is an integer halving — i.e. **`m → −m`, an exponent ADD, 0
+multiplies, 0 DSP.** I priced a sqrt boundary earlier; that was wrong, and it is the fourth
+time I have priced a mechanism the architecture already contains.
+
+⇒⇒ **AND THE VERDICT IS A ZERO-TEST ON THE EXPONENT, NOT A NORM.** `norm_cert.sv` computes
+`na = Σ(a²+b²)`, `nb = Σ(2ab+b²)` — 12–16 `W×W` multiplies and two `2W` adder trees **per
+node**. Because `nb==0 ⟺ m==0`, the same verdict is a **6-bit zero-compare**.
+⛔ Structural claim. **LUT/DSP for `mag_norm.sv` is NOT MEASURED** — no synth has been run.
+
+⛔ **`na==4` ALONE WOULD HAVE PASSED φ².** That is the CO's *"sqrt(phi) when you inject a
+magnitude of phi²?"* — φ² is the trap, and it is why `norm_cert` tests both lanes. The φ-lane
+is the discriminator. `tb_magcert` test B names it as a control, and planted fault F1 (`ok`
+testing `na==4`) is caught by it.
+
+### ⛔⛔ THE DEFECT THIS EXPOSED IN MY OWN VERDICT
+
+Balance for the magnitude **is all-zero**. Under the old rule (`live = stack != 0`) a
+*balanced* magnitude went **not-live and ABSTAINED** — so **"the magnitude is normalized" was
+indistinguishable from "the magnitude pair was never written,"** which is the one thing this
+top exists to say. An M09-shaped pass.
+
+Fixed: **`MAGPAIR` is structurally always live and certifies on zero.** *"There is no 0 in
+this machine — 0 defines a state of balance"* is now a gate, not a remark.
+⛔ And the vacuity guard had to move: `|pair_live` became a constant 1 once `MAGPAIR` is
+always live, so an all-unwritten string would have certified. The guard is now
+`|pair_fieldlive`, over the **field pairs only**.
+
+### `mag_norm.sv` — "what to do with the injection"
+
+Exponent in → `(na, nb)` limbs, `ok` (the φ-lane cancelled), **`m_fix = −m`** (the
+correction), and **`in_range`**. ⛔ Out-of-domain is **reported, never clamped** — a clamp
+would let a huge magnitude read as balanced (planted fault F4).
+`arch/rtl/mag_table.vh` is **generated** by `arch/magnitude.py --emit`; the runner fails if it
+has drifted (F6). ⛔ `LIMBW = 25` is **measured** — I wrote 24 from arithmetic in my head and
+`magnitude.py`'s own check failed it: max |limb| is 5,385,076.
+
+## The four testbenches, and what each one actually covers
 
 `tb_stack` (13 checks) — the shift-chain write port and the extensibility claim.
 ⛔ **It passed all four negative controls below.** It does not touch the lag, the focus
@@ -49,7 +100,16 @@ samples `due` (the schedule) and `due` does not depend on `cert`.
  * **`cert[0]` survives at the due tick** — the lag pair must not veto it.
  * the latch arms.
 
-## ⛔ Four planted faults, four different testbenches catching them
+`tb_magcert` (17 checks) — the magnitude, exhaustively.
+ * **A: all 31 exponents in `[−15,15]`**, limbs checked against **repeated ℤ[φ]
+   multiplication inside the testbench** — the definition of `φⁿ`, not a second lookup.
+   Comparing the RTL to the file that generated it would prove only that the copy happened.
+ * **B: the φ² trap.** `m=1` → `na=4` (looks normalized), `nb=4`, `ok=0`.
+ * **C: out of domain** → `in_range=0` **and** `ok=0`.
+ * **D/E/F in `manip_stack`:** magnitude balanced → live, certifies, string certifies;
+   inject exponent 1 → **the magnitude vetoes the string**; renormalize → it recovers.
+
+## ⛔ Ten planted faults, caught across four testbenches and the generator gate
 
 An audit that can pass dirty is not an audit. Each fault was planted in
 `arch/rtl/manip_stack.sv`, the committed runner was run from repo paths, and the file was
@@ -61,6 +121,12 @@ restored (0 `PLANTED` markers remaining, clean run back to `=== ALL SIM CHECKS P
 | field 3's focus gate removed | `tb_stack2` D | 1 |
 | the lag pair certified like a field pair | `tb_lagcert` | 1 |
 | the `NPAIR` elaboration gate deleted | the extensibility check | 1 |
+| **F1** `ok` tests `na==4` instead of `nb==0` — the alias bug | `tb_magcert` A + B | 1 |
+| **F2** the magnitude certifies on the difference arm | `tb_magcert` F | 1 |
+| **F3** the magnitude is not always live | `tb_stack` NEG + `tb_magcert` D | 1 |
+| **F4** out-of-domain clamps instead of reporting | `tb_magcert` C | 1 |
+| **F5** the table index off by one | `tb_magcert` A + B (5 checks) | 1 |
+| **F6** `mag_table.vh` hand-edited away from its generator | the drift gate + `tb_magcert` A | 1 |
 
 ## Extensibility — measured, because my own claim failed its own test once
 

@@ -34,9 +34,14 @@ module tb_stack;
     // 540 ticks = 180 deg = the global antipode
     $display("    (540 ticks = 180 deg: deg here = %0d)", deg);
 
-    // ---- 2. NEG CONTROL: nothing written -> no stack is live -> no cert, no pair used
+    // ---- 2. NEG CONTROL: nothing written -> no FIELD stack is live -> no cert.
+    // ⛔ pair_used IS NO LONGER 0 HERE, AND THAT IS THE POINT: MAGPAIR (bit 3) is
+    //   STRUCTURALLY ALWAYS LIVE, because a balanced magnitude IS all-zero and must
+    //   certify rather than abstain. 6'b001000 = 8. any_cert must STILL be 0 -- the
+    //   vacuity guard moved to pair_fieldlive precisely so this stays true.
     chk("NEG: any_cert with all stacks null", any_cert, 0);
-    chk("NEG: pair_used == 0",               pair_used, 0);
+    chk("NEG: pair_used == MAGPAIR only (8)", pair_used, 8);
+    chk("NEG: the magnitude CERTIFIES at balance", pair_ok[3], 1);
 
     // ---- 3. PUSH A VALID DIPOLE into pair 0 and check THAT PAIR certifies.
     //    the chain shifts head-first, so push lanes in REVERSE: r3,r2,r1,r0
@@ -51,7 +56,9 @@ module tb_stack;
              pair_used, pair_ok, $countones(cert));
     chk("pair 0 is now USED",      pair_used[0], 1);
     chk("pair 0 CERTIFIES",        pair_ok[0],   1);
-    chk("pairs 1..5 still unused", pair_used[5:1], 0);
+    // bit 3 (MAGPAIR) is always live, so 5:1 reads 6'b00100 >> 1 = 4, not 0.
+    chk("pairs 1,2,4,5 still unused", {pair_used[5:4], pair_used[2:1]}, 0);
+    chk("MAGPAIR still live and balanced", {pair_used[3], pair_ok[3]}, 3);
 
     // ---- 4. CONTROL: push a BROKEN stack into pair 1 -> that pair must FAIL
     push(1, 8'sh01); push(1, 8'sh01); push(1, 8'sh01); push(1, 8'sh07);

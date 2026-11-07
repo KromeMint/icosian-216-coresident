@@ -7,3 +7,16 @@ __pycache__/
 .Xil/
 *.jou
 *.log
+
+# Vivado simulator droppings. ⛔ These appear in the REPO ROOT if xvlog/xelab is run from
+# here instead of a scratch dir -- arch/sim/run_sim.sh cds into /dev/shm for exactly that
+# reason. Ignored so a stray hand-run cannot get committed.
+xsim.dir/
+*.wdb
+xelab.pb
+xvlog.pb
+xsim.log
+xvlog.log
+xelab.log
+webtalk*.log
+*.jou

@@ -40,10 +40,15 @@ module tb_lagcert;
 
     // a REAL difference stack into pairs 0..3 so those pairs legitimately certify:
     // a dipole is r1 == -r0, so (5, -5, 0, 0) certifies on the dipole arm.
-    for (int p = 0; p < 4; p++) begin
+    for (int p = 0; p < 3; p++) begin
       pushv(p, 8'h00); pushv(p, 8'h00);
       pushv(p, -8'sd5); pushv(p, 8'sd5);   // head-first shift -> r0=5, r1=-5
     end
+    // ⛔ PAIR 3 IS THE MAGNITUDE AND IT IS NOT A DIFFERENCE STACK. It carries a signed
+    //   phi-exponent and certifies on ZERO (balance). Pushing the dipole (5,-5,0,0) into
+    //   it means "magnitude phi^5, not renormalized", which MUST veto -- and did.
+    //   Left BALANCED here so this testbench isolates the LAG, not the magnitude.
+    //   The magnitude's own semantics are tested in tb_magcert.
     // the lag: 9, A FOCUS PHASE. As a schedule it is (9,0,0,0) -- NOT a dipole,
     // NOT a lineage. If pair 4 is certified like the others it VETOES cert[0].
     pushv(4, 8'h00); pushv(4, 8'h00); pushv(4, 8'h00); pushv(4, 8'd9);

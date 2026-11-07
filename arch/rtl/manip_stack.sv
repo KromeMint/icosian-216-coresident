@@ -56,6 +56,21 @@ module manip_stack #(
   //   six named roles is not a supported direction, so it is now DECLARED, not discovered.
   if (NPAIR < 6) $error("manip_stack: NPAIR must be >= 6 (0-2 fields, 3 magnitude, 4 tick-lag, NPAIR-1 spare)");
 
+  // ---- MEASURED off HIS machine_init.hex + regenerate_codebook.py (see arch/magnitude.py):
+  //   * na==4 && nb==0 on 120/120 carrier vertices -- rtl/norm_cert.sv's premise holds
+  //   * phi^n == (F_{n-1}, F_n) for ALL integer n, negative included
+  //   * scaling a vertex by phi^k scales the norm by phi^(2k) -- so the injected exponent
+  //     arrives DOUBLED, hence always EVEN, hence the "square root" is an integer halving.
+  //     ⛔ THERE IS NO SQUARE ROOT CIRCUIT AND THERE NEVER WAS. I priced one; that was wrong.
+  //     Renormalizing is m -> -m: an exponent ADD, 0 multiplies, 0 DSP.
+  //   * nb==0 <=> m==0 over m in [-30,30], NOTHING else cancels the phi-lane
+  //   ⛔ * na==4 ALONE ALIASES AT m=1: 4*phi^2 = (4,4). The a-lane reads "normalized" while
+  //       the phi-lane does not. THAT is why norm_cert tests both, and it is the CO's
+  //       "sqrt(phi) when you inject a magnitude of phi^2?" -- phi^2 is the trap.
+  //   ⇒ THE MAGNITUDE VERDICT IS A ZERO-TEST ON THE EXPONENT LANE, not a norm. A 6-bit
+  //     compare in place of 12-16 WxW multiplies. (Structural count; LUT/DSP NOT MEASURED.)
+  localparam int MAGPAIR = 3;
+
   localparam int DEPTH = NTAP*LANES;          // 84 strings x 4 lanes per inject top
 
   // ---- FIELD 3 as a GATE, measured: the focus-shell entropy is EXACTLY 0 or 2 bits, and
@@ -140,6 +155,7 @@ module manip_stack #(
   //   residual. dipole: child[j] == -phi*child[j-1] -> (-b, -a-b). Negates and adds, 0 DSP.
   logic [NPAIR-1:0] pair_cert  [0:NTAP-1];
   logic [NPAIR-1:0] pair_live  [0:NTAP-1];
+  logic [NPAIR-1:0] pair_fieldlive [0:NTAP-1];   // the vacuity guard: FIELD pairs only
   generate
     for (d = 0; d < NTAP; d = d + 1) begin : verdict
       for (p = 0; p < NPAIR; p = p + 1) begin : percert
@@ -160,13 +176,28 @@ module manip_stack #(
         //   cert[d] and the latch NEVER ARMED. Tests B and C failed; D passed vacuously.
         //   ⇒ the SPARE abstains because it is NULL; the LAG abstains because it is a
         //     DIFFERENT KIND. Both must be out of the rollup, for different reasons.
-        assign pair_cert[d][p] = dip | lin;
+        // ⛔⛔⛔ AND THE MAGNITUDE IS A **THIRD** KIND -- I had it on the difference arm.
+        //   It carries a signed phi-EXPONENT, and BALANCE IS EXPONENT ZERO. So for this
+        //   pair ALL-ZERO IS THE PASS, the exact opposite of every other pair, and under
+        //   the old rule a BALANCED magnitude went not-live and ABSTAINED. That made
+        //   "the magnitude is normalized" indistinguishable from "the magnitude pair was
+        //   never written" -- an M09-shaped pass, and the one thing this top exists to say.
+        //   ⇒ MAGPAIR is ALWAYS LIVE (the CO: "a constant static mag value exists at every
+        //     node"), and it certifies on zero. "There is no 0 in this machine: 0 defines
+        //     a state of balance" -- this is that sentence as a gate.
+        assign pair_cert[d][p] = (p == MAGPAIR) ? (r0 == '0) : (dip | lin);
         assign pair_live[d][p] = (p == LAGPAIR) ? 1'b0 :
+                                 (p == MAGPAIR) ? 1'b1 :
+                                 ((r0 != '0) | (r1 != '0) | (r2 != '0) | (r3 != '0));
+        // ⛔ THE VACUITY GUARD CANNOT USE pair_live ANY MORE. MAGPAIR is structurally
+        //   always live, so |pair_live would be a constant 1 and an all-unwritten string
+        //   would certify. The guard must be over the FIELD pairs only.
+        assign pair_fieldlive[d][p] = (p == LAGPAIR || p == MAGPAIR) ? 1'b0 :
                                  ((r0 != '0) | (r1 != '0) | (r2 != '0) | (r3 != '0));
       end
       // ⇒ the string certifies if EVERY LIVE pair at this string certifies. A pair with a
       //   null stack (the SPARE, or any unused top) abstains rather than vetoing.
-      assign cert[d] = &(pair_cert[d] | ~pair_live[d]) & (|pair_live[d]);
+      assign cert[d] = &(pair_cert[d] | ~pair_live[d]) & (|pair_fieldlive[d]);
     end
   endgenerate
   assign any_cert = |cert;
