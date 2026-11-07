@@ -1,8 +1,14 @@
 # `manip_stack` — the full six-pair stack, in simulation
 
-**`070520Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
+**`072212Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
 (exit 0 = all pass; the script prints `NOT MEASURED` rather than a zero if a step could
 not be taken — CO order `071430Z`).
+
+⛔ **The first push of this file was stamped `070520Z`, which I took from feel, not from
+`date -u`. It was ~17 h off. Corrected here; the wrong stamp stays in the history of commit
+`81f6325` because pushes are append-only and a visible correction beats a clean-looking lie.**
+I have a standing order about this and knowing the rule was not the fix — the fix is running
+`date -u` *before* typing a stamp.
 
 ## What this is
 
