@@ -113,3 +113,66 @@ divergence is equally invisible.
 opinion, not an oracle.* I have had this written down since `041830Z` — *"I verified a
 re-derivation AGAINST MYSELF and built the WRONG COPY OF 2I. Two of my methods agreeing is ONE
 witness."* It fired again, at a larger scale, and the silicon is what broke the tie.
+
+---
+
+## ADDENDUM `070310Z` — FIXED, AND THE FIX IS AN ASSERTION
+
+### The generator was never saved
+`cell6_4.sv` carried the header "GENERATED" and **named no generator.** 139 files in
+`~/fib-synth-measurements/t3/` and not one emitted it. So the defect had no reviewable source —
+the same unsaved-heredoc failure as `verify_216.py` earlier in the watch.
+
+### The design was never wrong
+Verified against HIS artifacts (`coresident_audit/fiber_incidence.py`, `regenerate_codebook.py`),
+using HIS arithmetic rather than my re-derivation:
+- `regenerate_codebook.py` runs cold: `C` is a permutation, `C¹⁵` = antipode, `C³⁰` = I, and
+  **CROSS = 1024/1024 PASS** independently.
+- All four seam sets are **2 whole RIGHT-H6 fibers**, pairwise disjoint, 48 of 120 slots.
+- `DEST` is a **bijection on 0..119**.
+⇒ **A faithful generator cannot collide.** `cell6_4.sv` used the wrong slot list for `s3_out`.
+
+### `analysis/gen_cell6.py` — and the gate is the deliverable
+```
+FORWARD : input check PASS · destination check PASS · 720 writes, 120/plate, clean bijection
+INVERSE : ⛔ DESTINATION CHECK FAILED -- 12 slots written >1, 29 never written. REFUSED TO EMIT.
+```
+| file | writes | distinct targets | written >1 |
+|---|---:|---:|---:|
+| `cell6_4.sv` (the shipped, broken one) | **792** | 720 | ⛔ **72** |
+| `cell6_fwd.sv` (generated) | **720** | 720 | **0** |
+
+792 − 720 = 72, exactly the dead assignments. 108 of 720 nodes differ, so the fix changes 15% of
+the permutation — it is a real change, not cosmetic.
+
+⚑⚑ **AND THE INVERSE FAILURE IS THE POINT.** My transpose logic was wrong (I used the seam-bus
+lane index as a destination slot; the seam buses need re-plumbing, not index-swapping). **M09 took
+programming the chip and reading all 25,920 coordinates to find. The gate caught the identical
+class of bug in one second, before emitting a line of RTL.** That is the difference between a
+check and a ritual, measured on the same defect twice.
+
+⇒ STILL OPEN: the inverse direction needs its seam buses re-derived. The gate is in place, so it
+cannot ship broken.
+
+### ⛔ And a second-order lesson, which fired twice in ten minutes
+Asked whether the other seams have LEFT-fiber tilings, I tested **left-multiplication by g₆ only**
+and reported "0 whole LEFT fibers" for SEAM2/3/4. The CO: *"i bet you would find left fibers for
+each other seam too, hailo...."* He was right. Searching all 120 elements and all orbit sizes:
+
+| | LEFT-tiled by orders | RIGHT-tiled by orders |
+|---|---|---|
+| SEAM1 | 2, 3, 4, 6 | 2, 3, 4, 6 |
+| SEAM2 | 2, 3, 4, 6 | 2, 3, 4, 6 |
+| SEAM3 | **2** | 2, 3, 6 |
+| SEAM4 | **2, 4** | 2, 3, 6 |
+
+**Every seam is left-tiled.** SEAM4's left tiling is by **order-4** orbits — three fibers of four,
+a different fiber system than H6, which is exactly why restricting to order 6 missed it. And the
+order-2 element is `−1`, so **all four seams are antipode-closed on both sides** — an invariant I
+had not noticed.
+⇒ The structure is a **graded chirality**: the two inner rings (plate, cell) are fully bi-chiral;
+the two outer ones are right-dominant, and **SEAM3 is the weakest, left-tiled only by the
+antipode** — the same seam the silicon found half-dead.
+⛔ Twice in ten minutes I narrowed a search, found nothing, and reported the absence as a property
+of the object rather than of my search. That is `hailo-declared-absence-from-partial-search` —
+*my search's edge is not the thing's edge* — on back-to-back tests.
