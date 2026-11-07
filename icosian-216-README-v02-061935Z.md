@@ -1,0 +1,92 @@
+# icosian-216-coresident
+
+The 216-plate icosian machine: four coresident seam levels, string quaternions carried by
+pointer, golden arithmetic, **0 DSP everywhere** — plus the silicon benchmark suite measured on
+an AMD Kria KV260 (`xck26-sfvc784-2LV-c`).
+
+**Separate from** `icosian-lattice-computer` (the September 72-plate silicon build and the proven
+hierarchical generator, which this does not replace) and `fib-icosian-architecture` (the
+conventional-arithmetic reference decoders used here only as controls).
+
+---
+
+## CURRENT STATE — `v02`, as of `061935Z NOV 26`
+
+### On silicon, measured tonight
+
+| engine | result | verified against |
+|---|---|---|
+| `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
+| `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
+| `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
+| `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71, 83] MHz** | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
+
+### In fabric, not yet on the board
+
+| build | state |
+|---|---|
+| `ring216_4` → `top_216ab.bit` | **routed, bitstream, gates pass** — 50,538 LUT / 183,253 FF / 0 DSP / 309.2 MHz. **No injection: this is the CONTROL arm.** |
+| `ring216_inj` → `top_216inj.bit` | **the deliverable.** OOC 70,115 LUT (59.87%) / 183,253 FF / 0 DSP/BRAM/CARRY8/SRL, FF gate 1.0100. Attempt 1 at 100 MHz did not converge; attempt 2 running at 83 MHz. |
+
+### Read these first
+
+1. **[`THE_216_MACHINE_AND_ITS_BENCHMARKS.md`](THE_216_MACHINE_AND_ITS_BENCHMARKS.md)** — the full
+   document, Parts 1–9. Every figure tagged MEASURED / MODEL / NOT MEASURED.
+2. **[`MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md`](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md)**
+   — the silicon suite, with its NOT-MEASURED section.
+3. **[`H30_HANDOFF_ANSWERS.md`](H30_HANDOFF_ANSWERS.md)** — the eight external checks, answered.
+
+---
+
+## PROVENANCE — nothing here is deleted
+
+CO order `061505Z`: *"Make sure our pushes aren't deleting old submissions, but rather we are
+creating a provenance with the most current being the most current and all the historical progress
+still readable, even if it wasn't perfect."*
+
+- `MILESTONES/Mnn-*.md` — **append-only.** A milestone is never edited once its successor exists,
+  except to add a pointer forward. Superseded READMEs are kept as `README-vNN-SUPERSEDED-*.md`.
+- `reports/vNN/` — per-version, **never overwritten.** Includes failed runs on purpose:
+  `*.PRUNED.*` and `216inj_100MHz_ATTEMPT1_FAILED_*` are the negative examples that give the
+  gates meaning. **A gate nobody has seen fail is a ritual.**
+- **No force-push, no rebase, no amend-after-push.** The git history *is* the provenance.
+
+### Milestone log
+
+| # | DTG | milestone | reports |
+|---|---|---|---|
+| M01 | `061249Z NOV 26` | A+B coresident 216 routed, bitstream, **no injection** — the control arm | `reports/v01/` |
+| M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
+| M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
+| M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+
+---
+
+## THE THINGS THAT WILL BITE THE NEXT PERSON
+
+Each of these cost real time tonight and is recorded so it costs nothing next time.
+
+- ⛔ **The PL clock constraint is TWO-SIDED.** Upper bound is the design's fmax. **Lower bound is
+  JTAG TCK — below it the debug hub dies, and the debug hub is the only readout.** A 5 MHz fabric
+  with the default 15 MHz TCK loses the ILA/VIO entirely, and nothing about the failure looks like
+  a clock problem.
+- ⛔ **`bringup.tcl` hardcodes PL0 back to 5 MHz.** Order is **bringup first, then `setpl.tcl`.**
+- ⛔ **The PL clock is per-bitstream.** `sieve_recur` fmax is ~38 MHz; programming it at the
+  100 MHz the 216 wants produces plausible-looking wrong numbers.
+- ⛔ **A `.bit` carries no statement of its own timing requirement.** The operating point lives in
+  the repo, never in the silicon. There is no readback that says "this design wants ≤38 MHz."
+- ⛔ **Cardinality is not correctness.** At 100 MHz `scan15` is completely broken and still emits
+  exactly 120 distinct values, 119 of them out-of-set. Check set *membership* and stream *order*.
+- ⛔ **`write_bitstream` is not gated on slack.** Vivado will hand you a timing-violating bitstream
+  with every resource gate passing clean. `tcl/build216inj.tcl` now hard-errors on WNS/WHS < 0.
+- ⛔ **A VIO commit is milliseconds — millions of cycles.** Nothing the host asserts can last one
+  cycle. Sequencing lives in fabric (`run_go` edge → exactly `run_n` ticks, override on tick 1),
+  and `ticks_done` is read back so the count is **measured, not assumed.**
+- ⛔ **`pgrep -f` matches your own watcher.** Use `-x`.
+- ⛔ **Generated source through more than one escaping layer**: `wire \[2:0] sel_blk` becomes an
+  escaped identifier named `[2:0]` and every 3/7-bit control silently becomes **1 bit wide** —
+  with all four resource gates still passing. Wrappers live on disk as real files.
+- ⛔ `PRIMITIVE_GROUP==FLOP_LATCH` does not exist in Vivado 2026.1 — it is `REGISTER`, and a wrong
+  value returns `{}` with **no error**. The FF census hard-errors on 0.
+- ⛔ `systemctl --user is-active graphical-session.target` reads **inactive on a healthy desktop**
+  under lightdm+Cinnamon. Never a liveness test; `deskcheck.sh` probes X with a `:99` control.

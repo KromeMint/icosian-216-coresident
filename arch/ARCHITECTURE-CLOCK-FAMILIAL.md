@@ -353,3 +353,82 @@ loop. 30 cycles == one tick.
 order is the seam structure, measured: `SEAM1` plate+1, `SEAM2` cell+1, `SEAM4` block+1, 12 slots
 each, 2,592 nodes apiece on the 216. Grouping by loop position is a legitimate wavefront on one
 plate and is the cheapest thing that answers the RAM question. Nothing more.
+
+# ⛔⛔⛔ MEASURED `071230Z`: I WAS STORING A FIELD THE GEOMETRY COMPUTES
+
+Every per-node width budget earlier in this document is **WRONG**, and the error is the premise,
+not the implementation. CO: *"go through your tops, make sure you are implementing what = where,
+not trying to move things around linearly"* and *"the total information you are putting into the
+FF bits is not optimally expressed."*
+
+## The information audit — 6,163x redundancy, measured
+
+```
+spent on the 36-plate arm at NB=7 : 4,320 nodes x 7 b = 30,240 FF bits
+the tick is a BIJECTION, so with no injection the WHOLE machine state is
+determined by t alone:  30 reachable states = log2(30) = 4.907 BITS
+                                                         ------------
+                                            redundancy  6,163x
+```
+And with injection the state is **the list of injections, not the field**: one injection is
+`(site, value, tick)` = 24 b, so **64 resident injections = 1,535 b = 5.08%** of what was spent.
+⚑ The residual is **SPARSE**, measured: one injection perturbs 2 nodes after 1 tick, 6 after 5,
+16 after 15, 30 after 30 — **90 of 120 nodes are at BALANCE even after a full revolution.**
+⇒ The optimal per-node expression is the **ternary residual** (`log2 3 = 1.585 b`), not a 7-bit
+label, and `0` is the common case. ⛔ *"There is no 0 in this machine. 0 defines a state of
+BALANCE"* — CO `071300Z`.
+
+## What = where: the payload stops costing flip-flops entirely
+
+`arch/rtl/whatiswhere.sv` — the base field is **not stored and not moved**. Within a closed loop
+the tick is a rotation, so the value at loop position `p` at tick `t` **is** the seed at
+`(p − t) mod 30`; and the seed is generated (`|<g5,g6>| = 120 == machine_init.hex`, ≤9 multiplies).
+State = one phase counter + the injection list.
+
+```
+                           LUT      FF    the MOVING version's FF
+NB=7    what=where       2,807     157     30,240      ->   193x fewer
+NB=128  what=where       2,807     157    552,960      -> 3,521x fewer
+                         -----   -----
+                         IDENTICAL at both widths -- NOTHING scales with payload width
+```
+
+⇒⇒ **THERE WAS NEVER A 27-BIT CEILING. There was a field I should not have been storing.**
+⚠ Honest limits: the `2,807 LUT` is the verdict comparator (144 loops × 8 injection slots), and
+that **is** a search over the injection list — small, but the one place a cost reappears. And the
+balance condition in this harness is a **placeholder** (`itick[k] != phase`), so this measures the
+SHAPE of a no-field machine, not its final logic.
+
+## The same lesson on the REAL 36-plate arm — 99,476 LUT to 7
+
+`coupled_ring_fwd.sv` (the arm that has been on fabric), two changes, both removing things that
+were never the machine:
+
+```
+                                        LUT        FF     ratio   LL   datapath
+original (address inj + seed port)   99,476    30,240    1.0000   2   0.849 ns
+port injection                       30,241    30,240    1.0000   1   0.430 ns
++ FF-INIT seeding (no seed port)          7    30,240    1.0000   1   0.421 ns
+```
+1. `ov[inj_gnode*NB +: NB] = inj_val` — a **variable bit-select across 4,320 nodes** = a 4,320-way
+   write decoder: **69,235 LUT.** *"An address costs 117x."*
+2. a 30,240-bit parallel `seed` port — one LUT3 per bit for `load ? seed : tick`: **30,234 LUT.**
+   Measured by connectivity: 30,233 LUT3s, sample `I0<-seed[0] I1<-load I2<-state[812]`.
+
+⇒ **The engine is 7 LUT.** `arch/rtl/cr_port_72arm.sv` is that file.
+⛔ FF ratio 1.0000 at every step — proven not constant-folded, unlike two earlier numbers I
+wrongly called invalid and one I wrongly called valid.
+
+## ⛔ MY OWN PROCESS FAILURES THIS SESSION, recorded because they cost hours
+
+* **I called a valid result invalid** (5,310 FF) from arithmetic in my head, and the CO stopped me:
+  *"you better be damn sure you aren't tossing results out because you don't understand them."*
+  The proof run showed **30,720 FF == 2 x 120 x 128 exactly, 120 of 120 nodes, 3 const nets.** The
+  5,310 was a different RTL from a prior run — I compared across builds.
+* **Four Vivado "Abnormal program termination (7)" crashes were `/dev/shm` at 100%** (a 6 GB `.Xil`
+  scratch). I made four RTL edits chasing a nonexistent bug. The `hs_err` logs were **0 bytes**
+  because there was no space to write them.
+* **I cited the 216's `+29 LUT` coresidency figure while testing a 120-node plate** — wrong scale,
+  reaching for a number instead of taking the measurement. CO: *"why are we running 216
+  organizations, bro"*.
+* **RAM hit 70 MB available** on an NB=426 sweep; killed it, desktop survived (control fired).

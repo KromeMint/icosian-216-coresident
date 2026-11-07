@@ -84,7 +84,11 @@ module fatnode_plate #(
   // ---------------------------------------------------------------- the fat store
   // ⚑ THE THING UNDER TEST. W bits per node. If Vivado infers LUTRAM this is
   //   W*120/64 LUT6; if it infers flops it is W*120 FF and the budget is wrong.
-  (* ram_style = "distributed" *) logic [W-1:0] store [0:NSLOT-1];
+  // ⛔ NO ram_style ATTRIBUTE. Three synths proved a synchronous all-node tick CANNOT
+  //   be a memory (RAMCELL=0 twice, and the indexed attempt cost 84,551 LUT). The store
+  //   is flops because the tick writes every node every cycle. That is not a defect to
+  //   work around -- it is the cost of a synchronous tick, and it caps W at 27 bits.
+  logic [W-1:0] store [0:NSLOT-1];
 
   // the static base is GENERATED, never stored: seed = a function of the slot.
   // (measured: |<g5,g6>| = 120 == machine_init.hex, every vertex in <=9 multiplies,
@@ -118,6 +122,9 @@ module fatnode_plate #(
   // ⛔ NOT a readout decode. The architecture says report a VERDICT, not state.
   //   One wire per closed loop: is every difference on this loop zero?
   //   This is what rtl/dipole_cert.sv does -- "no reference arm, no stored copy".
+  // ⛔ MEASURED: the full 120xW zero test cost 5,190 LUT at W=128. It is a REDUCTION,
+  //   so it is W-proportional and unavoidable if you want a whole-plate verdict in one
+  //   cycle. Kept as-is to measure how it scales with the SMALLER W the flops allow.
   always_comb begin
     for (int L = 0; L < NLOOP; L++) begin
       loop_zero[L] = 1'b1;

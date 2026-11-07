@@ -104,3 +104,49 @@ wtxt=(wt.replace("@PERM@",fmt(Cinv)).replace("@GRPOF@",fmt(grpof))
 wout=os.path.join(os.path.dirname(os.path.abspath(__file__)),"rtl","fatnode_wave.sv")
 open(wout,"w").write(wtxt)
 print(f"  wrote {wout} ({len(wtxt)} B)  NSTEP={len(cnt)} PERGRP={PERGRP}")
+
+# ---------------------------------------------------------------- wave2: INDEXED
+# SLOTOF[p*nloop+L] = the slot id at loop position p of loop L. Elaboration-time only;
+# nothing in the RTL searches for it.
+slotof=[]
+walks={}
+for L in range(nloop):
+    x=loopmembers[L][0]; seq=[x]; y=C[x]
+    while y!=x: seq.append(y); y=C[y]
+    walks[L]=seq
+for p in range(LL):
+    for L in range(nloop):
+        slotof.append(walks[L][p])
+assert sorted(slotof)==list(range(N)), "SLOTOF is not a permutation of 0..119"
+# ⛔ THE GATE THIS VARIANT DEPENDS ON: phase p's source is phase p-1, for every node.
+for L in range(nloop):
+    for p in range(LL):
+        d=walks[L][p]; s_=walks[L][(p-1)%LL]
+        assert Cinv[d]==s_, f"locality FAILS at loop {L} phase {p}: Cinv[{d}]={Cinv[d]} != {s_}"
+print(f"  WAVE2 LOCALITY GATE PASS: phase p reads ONLY phase p-1, all {N} nodes")
+print(f"        bank is [{LL}][{nloop}] -- one read addr, one write addr per cycle")
+w2=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"fatnode_wave2.sv.in")).read()
+t2=(w2.replace("@SLOTOF@",fmt(slotof)).replace("@NLOOP@",str(nloop)).replace("@LOOPLEN@",str(LL)))
+o2=os.path.join(os.path.dirname(os.path.abspath(__file__)),"rtl","fatnode_wave2.sv")
+open(o2,"w").write(t2); print(f"  wrote {o2} ({len(t2)} B)")
+
+# ---------------------------------------------------------------- the GENERATE variant
+# TAPOF[L] = loop L's position-0 member: ONE fixed tap per loop, a wire.
+tapof=[walks[L][0] for L in range(nloop)]
+assert len(set(tapof))==nloop, "tap collision"
+assert all(loopof[t]==L for L,t in enumerate(tapof)), "tap not in its own loop"
+print(f"  GEN: taps {tapof} -- one fixed wire per loop, no address")
+g=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"fatnode_gen.sv.in")).read()
+# the DOWN arm: Ci = g5bar.q.g6bar. MEASURED == C^-1 exactly (120/120).
+cjq=lambda q:[q[0],tuple(-x for x in q[1]),tuple(-x for x in q[2]),tuple(-x for x in q[3])]
+b5,b6=cjq(ns["G5"]),cjq(ns["G6"])
+Ci=[idx[ns["fingerprint"](ns["qmul"](ns["qmul"](b5,v),b6))] for v in V]
+assert Ci==Cinv, "g5bar.q.g6bar != C^-1 -- the down arm identity FAILS"
+Dinv=[0]*N
+for s_,d_ in enumerate(Ci): Dinv[d_]=s_
+print(f"  DOWN ARM GATE PASS: g5bar.q.g6bar == C^-1, 120/120")
+gt=(g.replace("@PERM@",fmt(Cinv)).replace("@DPERM@",fmt(Dinv)).replace("@LOOPOF@",fmt(loopof))
+     .replace("@TAPOF@","    "+", ".join(str(x) for x in tapof))
+     .replace("@NLOOP@",str(nloop)).replace("@LOOPLEN@",str(LL)))
+go=os.path.join(os.path.dirname(os.path.abspath(__file__)),"rtl","fatnode_gen.sv")
+open(go,"w").write(gt); print(f"  wrote {go} ({len(gt)} B)")
