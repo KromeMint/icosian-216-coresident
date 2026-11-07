@@ -580,3 +580,31 @@ whole `25,920 × 2 × W` field as a port — 829,440 bits — and was killed at 
 does not need the field, it needs **84 pairs of wires**, which the engine already has.
 (Previously: the 138,240-bit `ov` at 420,118 pins, and the 4,320-bit census bus — both ran
 the box out of RAM.)
+
+## ⛔⛔ `dipole_cert` READS THE RESIDUAL, NOT THE FIELD — and that forces a GOLDEN-FIELD payload
+
+Swapped `dipole_cert` into `manip_console` in place of the equality verdict and ran sim. It
+reported **84 of 84 taps off balance, with AND without an injection** — the negative control
+failed outright.
+
+**Cause, measured:** I fed it `up_state`, the raw field. Its header says *"for the two-buffer
+**RESIDUAL** field"*. On an arbitrary seeded field the dipole relation holds at **0 of 119**
+adjacent pairs, so `cert` is false and `active` is true almost everywhere. The input was wrong,
+not the certifier.
+
+**Fed the residual it behaves exactly as documented:**
+```
+residual[n] = up[n] - dn[n]   limb-wise in Z[phi]
+  n=5: pred=(0,0)  cur=(3,-2)  cert=False     (the dipole HEAD)
+  n=6: pred=(3,-2) cur=(2,-1)  cert=TRUE      (the dipole TAIL -- located, self-certified)
+  away from the perturbation both slots are (0,0) -> active=0 -> BALANCE
+```
+
+⇒⇒ **AND THE STRUCTURAL REQUIREMENT IS THE REAL FINDING: the dipole is a relation between two
+GOLDEN-FIELD PAIRS, so it needs TWO LIMBS per node. A 7-bit LABEL has no `(a,b)` to test.**
+That is an **independent** reason the pointer cannot support this architecture — earlier
+tonight the reason was that a label needs a table to get back to a value; this one is that a
+label has no limbs at all. Two different arguments, same conclusion.
+
+⚠ `arch/rtl/manip_console_dip.sv` is kept as the record of the wrong wiring. The residual
+subtraction is not yet built, so **that file's verdict is known-wrong and is NOT a result.**
