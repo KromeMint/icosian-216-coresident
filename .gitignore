@@ -1,0 +1,3 @@
+# large build checkpoints are not tracked -- see reports/v02/README.md
+reports/**/top_216inj_holdfix_FAILED.dcp
+*.dcp.bak

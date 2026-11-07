@@ -17,3 +17,15 @@ record, not something to tidy away.
 `v01` filenames are preserved verbatim from when they were produced, including the
 `*.PRUNED.*` runs — those are kept **because they are the negative examples that give the FF
 gate its meaning.** A gate nobody has seen fail is a ritual.
+
+## ⛔ WHY ONE `.dcp` IS NOT TRACKED
+
+`top_216inj_holdfix_FAILED.dcp` (72.3 MB) was written by `holdfix.tcl` so a failed hold fix could
+be inspected. GitHub warns above 50 MB and a 70 MB binary per failed attempt would bloat the repo
+for no evidential gain: **the checkpoint's content is fully described by
+`top_216inj_holdfix_timing.rpt`, which is ~100× smaller and is the thing anyone would actually
+read.** The file is kept on disk, not in git.
+
+⚑ This is NOT a provenance exception. The rule is "never delete a REPORT" — the report is kept.
+`checkpoints/ab_route.dcp` stays tracked because it is a deliberate, hash-verified, documented
+continuation point with `PROVENANCE.md` beside it (54.9 MB). A failed intermediate is not that.
