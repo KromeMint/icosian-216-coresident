@@ -185,11 +185,17 @@ puts $fh "# hw_console.tcl HWMODE=$mode part=[get_property PART $dev] plates=$np
 if {$mode eq "inject"} { puts $fh "# INJECT blk=$ib plate=$ip slot=$is val=$iv TICKS_DONE=$did" }
 if {$mode eq "run"}    { puts $fh "# RUN TICKS_DONE=$did" }
 puts $fh "# blk cell plate slot rd_q_dec"
+# STRIDE: read every STRIDE'th slot. Default 1 = the full 25,920. A stride >1 is for the
+# fmax bracket only -- it covers all 216 plates (so all 36 blocks) at reduced slot density.
+# ⛔ A strided dump is NOT a 25,920/25,920 result and must never be reported as one.
+set strd [expr {[info exists ::env(STRIDE)] ? $::env(STRIDE) : 1}]
+if {$strd != 1} { puts "DUMP: STRIDE=$strd -- SUBSAMPLE, [expr {$npl*(($nsl+$strd-1)/$strd)}] of [expr {$npl*$nsl}] nodes" }
 set n 0
+set t0 [clock milliseconds]
 for {set gp 0} {$gp < $npl} {incr gp} {
   set blk [expr {$gp/36}] ; set cell [expr {($gp/6)%6}] ; set plt [expr {$gp%6}]
   wr $P_SB $blk ; wr $P_SC $cell ; wr $P_RP $plt
-  for {set s 0} {$s < $nsl} {incr s} {
+  for {set s 0} {$s < $nsl} {incr s $strd} {
     wr $P_RS $s
     set v [rd $P_Q]
     puts $fh "$blk $cell $plt $s $v"
@@ -197,7 +203,10 @@ for {set gp 0} {$gp < $npl} {incr gp} {
   }
   if {$gp % 12 == 0} { puts "PROGRESS plate $gp/$npl ($n reads)" ; flush $fh }
 }
+set el [expr {([clock milliseconds]-$t0)/1000.0}]
 close $fh
+# ⚑ MEASURED host drain rate. This is wall clock over JTAG, not a fabric figure.
+puts [format "DRAIN: %d reads in %.3f s = %.1f node-reads/s (JTAG/VIO host path, MEASURED)" $n $el [expr {$n/$el}]]
 puts "WROTE $out ($n reads)  TICKS_DONE=$did"
 puts "=== HW-DONE ==="
 close_hw_manager

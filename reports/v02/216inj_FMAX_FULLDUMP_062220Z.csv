@@ -1,0 +1,5 @@
+# FULL 25,920-node dumps. Oracle = analysis/perm_from_rtl.py (RTL-parsed). 9 ticks.
+req_mhz,actual_mhz,ticks_done,matched,sampled,pct,bad_nodes,drain_reads_per_s,verdict
+125,124.999,9,25920,25920,100.000,0,326.8,PASS
+111,111.110,9,25920,25920,100.000,0,344.5,PASS
+100,99.999,9,25920,25920,100.000,0,349.7,PASS

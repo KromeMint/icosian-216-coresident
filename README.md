@@ -1,11 +1,18 @@
 # icosian-216-coresident
 
-> ⛔⛔ **READ [M09](MILESTONES/M09-SILICON-FOUND-SEAM3-IS-HALF-DEAD-070250Z.md) FIRST.** A full
-> 25,920-coordinate silicon dump found that **SEAM3's import is dead code on 6 of 12 slots per
-> plate** — `s3_in` and `s4_in` write the same six `ns[]` slots in one `always_comb` and the later
-> `s4_in` wins. Organization A is **half-wired in the built hardware.** The resource measurements
-> stand; the *functional* coresidency claim does not, and every orbit result from `verify_216.py`
-> describes the JSON model rather than the silicon.
+> ⚑⚑ **READ [M14](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) AND
+> [M13](MILESTONES/M13-THE-INJECTABLE-216-IS-ON-SILICON-070340Z.md) FIRST.** The injectable 216
+> is on silicon and verified **25,920/25,920 against an RTL-parsed oracle**, and M14 is its full
+> benchmark: **measured fmax 124.999 MHz** (1.84× the 68.07 MHz static bound), 2.913 W vectorless,
+> and the finding that **92.9% of all logic in the design is address decode.**
+>
+> ⛔ **[M09](MILESTONES/M09-SILICON-FOUND-SEAM3-IS-HALF-DEAD-070250Z.md) said SEAM3 was
+> "half-wired and lossy." THAT WAS WRONG and M13 corrects it** — the surviving writes are a
+> **bijection**; nothing is lost. The silicon computes a *different* valid permutation
+> (`{30:648, 180:36}` vs the intended `{30:540, 90:36, 180:36}`, no 90-cycles, 5.00% of nodes
+> differ). M09 stays in the record as written, because it is how the defect was found.
+> ⛔ Still true from M09: **every orbit/reach/equivariance result from `verify_216.py` describes
+> the JSON model, not the silicon.** The oracle is `analysis/perm_from_rtl.py`.
 
 The 216-plate icosian machine: four coresident seam levels, string quaternions carried by
 pointer, golden arithmetic, **0 DSP everywhere** — plus the silicon benchmark suite measured on
@@ -17,7 +24,7 @@ conventional-arithmetic reference decoders used here only as controls).
 
 ---
 
-## CURRENT STATE — `v02`, as of `061935Z NOV 26`
+## CURRENT STATE — `v02`, as of `062230Z NOV 26`
 
 ### On silicon, measured tonight
 
@@ -26,6 +33,7 @@ conventional-arithmetic reference decoders used here only as controls).
 | `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
 | `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
 | `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
+| **`ring216_inj`** | **25,920/25,920 nodes** at 9 commanded ticks, **full-dump clean to 124.999 MHz** (fails 5 nodes at 142.9, all bit 5, blocks 4–5) | an **RTL-parsed** oracle, `analysis/perm_from_rtl.py`, with a planted positive control |
 | `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71.4, 76) MHz** — 18 points, monotonic. 213 MHz is bimodal (M07 §8) | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
 
 ### On the board
@@ -62,6 +70,7 @@ still readable, even if it wasn't perfect."*
 
 | # | DTG | milestone | reports |
 |---|---|---|---|
+| M14 | `062230Z NOV 26` | ⚑ [**FULL 216 BENCHMARK + TOPS HEADROOM**](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) — measured fmax **124.999 MHz** at 25,920/25,920 (1.84× the static bound); 2.913 W vectorless; **92.9% of all logic is address decode**, an injectable cell costs **357×** a plain one; headroom is **FF-bound ~1.45×**. ⛔ Retracts a 142.9 MHz claim made from a 6.67% subsample. | `reports/v02/` |
 | M01 | `061249Z NOV 26` | A+B coresident 216 routed, bitstream, **no injection** — the control arm | `reports/v01/` |
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
@@ -81,6 +90,22 @@ still readable, even if it wasn't perfect."*
 ## THE THINGS THAT WILL BITE THE NEXT PERSON
 
 Each of these cost real time tonight and is recorded so it costs nothing next time.
+
+- ⛔⛔ **A SUBSAMPLE CANNOT BOUND fmax.** A `STRIDE=15` ladder (1,728 of 25,920 nodes, 6.67%)
+  reported **1728/1728 PASS at 142.856 MHz**; the full dump at the same clock failed **5** nodes,
+  at slots **8, 51, 65** — every one of which that stride skips. The clean result was reported
+  and had to be retracted. Use `tcl/full_ladder.sh`; keep `tcl/fmax_ladder.sh` for shape only.
+- ⛔⛔ **AN INSTRUMENT FAILURE IS NOT A DEVICE FAILURE.** The PL PLL can only hit
+  `5 10 20 25 33 40 50 52 55 58 62 66 71 76 83 90 100 111 125 142 166 200 250` MHz. Asking for
+  68/75/85 makes `setpl.tcl` **error out**, leaving the fabric at bringup's **5 MHz — below TCK**,
+  so the debug hub dies and the dump is garbage. The first ladder recorded three *device*
+  failures that were really an unset clock. Both ladders now **hard-gate on clock readback**.
+- ⛔ **`set -u` kills any script that sources Xilinx `settings64.sh`** — Vitis's own
+  `.settings64-Vitis.sh` references an unbound `PYTHONPATH`. The first ladder ran **zero points**
+  and said so only on stderr. This is exactly why stderr is never suppressed here.
+- ⛔ **The stderr guard matches the forbidden redirect in COMMENTS AND IN PROSE too.** Writing a
+  note that spells the suppression idiom out — even inside a heredoc, even in this list — blocks
+  the whole tool call. Write “no stderr suppression” instead of the operator. Measured twice.
 
 - ⛔ **The PL clock constraint is TWO-SIDED.** Upper bound is the design's fmax. **Lower bound is
   JTAG TCK — below it the debug hub dies, and the debug hub is the only readout.** A 5 MHz fabric

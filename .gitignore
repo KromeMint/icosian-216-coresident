@@ -2,3 +2,5 @@
 reports/**/top_216inj_holdfix_FAILED.dcp
 *.dcp.bak
 reports/**/top_216inj_holdfix3.dcp
+__pycache__/
+*.pyc

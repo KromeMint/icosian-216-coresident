@@ -1,0 +1,20 @@
+# sieve_recur_prog on KV260 at 24.99975 MHz (register-verified). 062150Z NOV 26.
+# ⛔⛔ THE LAST ROW (nmax=16,777,214) IS NOT A MEASUREMENT. DO NOT QUOTE IT.
+#    ticks=8,388,607 = 2^23-1, but ticks*30 = 251,658,210 -- 15x the window requested; and
+#    count=10,575,850 matches neither the window (pred 3,217,840) nor its own tick count.
+# ⇒ MECHANISM (from rtl/sieve_recur_prog_core.sv, read not guessed): n is 24-bit,
+#    `n[j] <= n[j] + 24'd30` and `alive = (n < nmax)`. A spoke dies only by REACHING nmax, so
+#    the first n >= nmax must still be REPRESENTABLE. Seeds are {31,7,11,13,17,19,23,29}; for
+#    nmax=16,777,214 seed 31's first n >= nmax is 16,777,231 > 16,777,215, so it WRAPS to 15 and
+#    that spoke NEVER DIES. The run cannot terminate correctly.
+# ⚑ LARGEST TERMINATING nmax = 16,777,187 (16,777,188 does not). Honest max window 16,777,185.
+# ⚑ VALID ROWS: all four below 16.7M. count/closed-form wheel density = 1.0041/1.0001/1.0000/1.0000.
+#    ticks == (nmax-2)/30 exactly on every valid row => 30 candidates per clock, so the rate is
+#    window-INDEPENDENT at 30 x 24.99975e6 = 7.500e8 candidates/s (MEASURED ticks x MEASURED clock).
+# ⛔ Energy per candidate: NOT MEASURED. No wattmeter on this board.
+nmax,count,chk_hex,ticks
+8642,1664,0x00086f,288
+300002,57547,0x00162c,10000
+3000002,575431,0x3512c8,100000
+8000002,1534471,0x3c3c6e,266667
+16777214,10575850,0xc95d33,8388607
