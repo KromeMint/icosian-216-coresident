@@ -22,7 +22,7 @@ fail=0
 # ⛔ GROUND TRUTH FIRST. arch/magnitude.py re-derives the magnitude arithmetic from HIS
 #   machine_init.hex and emits arch/rtl/mag_table.vh. If his artifacts are absent it prints
 #   NOT MEASURED and exits 2 -- the RTL table must never be trusted without this passing.
-for gen in magnitude field2; do
+for gen in magnitude field2 orbits; do
 printf '%-12s ' "$gen.py"
 mp="$work/$gen.log"
 if python3 "$here/../$gen.py" > "$mp" 2>&1; then
@@ -34,10 +34,12 @@ else
   fail=1
 fi
 done
-for gen in magnitude field2; do
+for gen in magnitude field2 orbits; do
 printf '%-12s ' "$gen table"
 python3 "$here/../$gen.py" --emit "$work/${gen}_regen.vh" > "$work/${gen}_regen.log" 2>&1
-tgt="$rtl/mag_table.vh"; [ "$gen" = field2 ] && tgt="$rtl/field2_table.vh"
+tgt="$rtl/mag_table.vh"
+[ "$gen" = field2 ] && tgt="$rtl/field2_table.vh"
+[ "$gen" = orbits ] && tgt="$rtl/orbit_table.vh"
 if [ ! -s "$work/${gen}_regen.vh" ]; then
   echo "NOT MEASURED: regeneration produced nothing -- see $work/${gen}_regen.log"; fail=1
 elif cmp -s "$work/${gen}_regen.vh" "$tgt"; then echo "matches its generator (byte-identical)"

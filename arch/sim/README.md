@@ -1,6 +1,6 @@
 # `manip_stack` — the full six-pair stack, in simulation
 
-**`072329Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
+**`072349Z NOV 26`** · branch `arch/clock-familial` · run it: `./arch/sim/run_sim.sh`
 (exit 0 = all pass; the script prints `NOT MEASURED` rather than a zero if a step could
 not be taken — CO order `071430Z`).
 
@@ -80,6 +80,59 @@ would let a huge magnitude read as balanced (planted fault F4).
 `arch/rtl/mag_table.vh` is **generated** by `arch/magnitude.py --emit`; the runner fails if it
 has drifted (F6). ⛔ `LIMBW = 25` is **measured** — I wrote 24 from arithmetic in my head and
 `magnitude.py`'s own check failed it: max |limb| is 5,385,076.
+
+## ⚑⚑⚑ THE ORBITS — RUN BOTH, AND THEY REPRODUCE THE SILICON EXACTLY
+
+`python3 arch/orbits.py` — gated in `run_sim.sh` on every run.
+
+CO: *"what happened to my orbits? can we run both the slot lists and the orbits? I feel like
+the orbits is so native it has to be useful."*
+
+**They never left.** `manip_stack` is orbit-indexed end to end: `NTAP = 84` **is** the orbit
+count, and there is one difference stack and one lag **per orbit**. What was still
+slot-list-based is the **generator** (`analysis/gen_cell6.py`, `SEAM1..SEAM4` as sorted slot
+lists).
+
+### Running both — the shipped lists are the ORACLE, not a second opinion
+
+They are on silicon, verified 25,920/25,920 against an RTL-parsed model. If the orbit form
+disagrees, **the orbit form is wrong.** Measured:
+
+| seam | hexagons | vs shipped slot list |
+|---|---|---|
+| SEAM1 | `{0, 19}` | **IDENTICAL** |
+| SEAM2 | `{1, 18}` | **IDENTICAL** |
+| SEAM3 | `{2, 3}` | **IDENTICAL** |
+| SEAM4 | `{4, 5}` | **IDENTICAL** |
+
+⇒⇒ **Every seam is exactly TWO WHOLE C⁵ orbits. ZERO cut, all four.** So this is not a
+reinterpretation — **it is an exact refactor.** The slot lists were already orbit-aligned and
+simply did not say so, which is precisely why five down-arm rules failed against them with
+nothing flagging it.
+
+⚑ **`C⁵` is forced, not chosen.** Control: derive the hexagons from `C⁶` instead and you get
+24 orbits of 5, with **all four seams cutting orbits — 48 cuts.**
+
+⚑ **Every hexagon is closed under the antipode `A(n)=119−n` — 20/20.** A hexagon is **three
+antipodal pairs**, not six loose slots (e.g. hex 0 `[0,13,32,87,106,119]` pairs as
+`(0,119) (13,106) (32,87)`). `A` commutes with `C`, so it must commute with `C⁵`; this is that
+fact made visible.
+
+### ⇒ THE PAYOFF: 60% of the carrier has no weld on it
+
+**12 of 20 hexagons = 72 of 120 slots carry NO seam traffic.** Free hexagons `6..17`, all
+antipode-closed, so each is usable as a **whole unit**. Seam slots 48 + free 72 = 120, disjoint
+and complete. **Twelve whole, natively-addressed orbits available for injection without
+touching the weld.**
+
+### ⛔ Why the orbit form is SAFER, not merely tidier — controlled both ways
+
+| | slot list | orbit form |
+|---|---|---|
+| express a seam that cuts an orbit | **silently accepts it** (2 orbits cut, no objection) | **unrepresentable** — a seam is a pair of orbit *indices*; half an orbit has no name |
+
+⇒ A cut stops being a wrong *value* and becomes **unnameable**. That is the difference between
+a convention and a law.
 
 ## ⚑⚑⚑ FIELD 2 — FOUR ℤ[φ] LITERALS, AND IT BROKE THE VERDICT I HAD JUST PUSHED
 
@@ -178,7 +231,7 @@ wrong *order* is rejected.
  * **D/E/F in `manip_stack`:** magnitude balanced → live, certifies, string certifies;
    inject exponent 1 → **the magnitude vetoes the string**; renormalize → it recovers.
 
-## ⛔ Sixteen planted faults — and TWO passed first, which is why two testbenches exist
+## ⛔ Eighteen planted faults — and TWO passed first, which is why two testbenches exist
 
 An audit that can pass dirty is not an audit. Each fault was planted in
 `arch/rtl/manip_stack.sv`, the committed runner was run from repo paths, and the file was
@@ -210,6 +263,9 @@ see it, and that is reachable in practice because the console writes a **frame**
 neighbour's lanes spill into the lag's. F11 was invisible because of reset length.
 **A fix no test distinguishes is a guess, so each got a test that distinguishes it: the lag
 now drifts 9 -> 154 over 400 ticks without the exclusion, and a one-cycle reset shows the X.**
+
+| **O1** hexagons derived from `C⁶` instead of `C⁵` | `orbits.py` (6 checks fail, 48 seam cuts) | 1 |
+| **O2** `orbit_table.vh` hand-edited away from its generator | the drift gate | 1 |
 
 ## Extensibility — measured, because my own claim failed its own test once
 
