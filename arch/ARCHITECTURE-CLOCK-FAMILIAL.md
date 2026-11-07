@@ -536,3 +536,47 @@ illegal, and it synthesised to **LUT=0 FF=0, the entire design deleted.** The M0
 order inside ONE `always_comb` is the whole semantics.
 ⛔ And a **constant seed** folded the machine twice (FF 210 of 30,240; then LUT=0). The seed is
 a port now.
+
+# ⚑ `dipole_cert` IS INSTANTIATED — for the first time — AND THE TAPS ARE THE DEPLOYMENT
+
+`rtl/dipole_cert.sv` has been in the repo the whole time: *"with NO reference arm and NO
+stored copy"*, negate-and-add, 0 DSP. M15 and M17 both named it as the open build and it had
+never been instantiated. It is now, and the measurement settles the deployment.
+
+**Verified in python first, with controls:** 5 of 5 single-limb perturbations rejected, 1 of 1
+clean accepted. ⛔ My first control set was **wrong, not the certifier** — `neg_phi((1,0)) =
+(0,−1)` and I fed `(0,−1)` in as the "off by one" failure case, i.e. handed it the correct
+answer and expected rejection.
+⚑ `(−φ)^n` on `(1,0)` walks `(0,−1), (1,1), (−1,−2), (2,3)` — **Fibonacci limbs with
+alternating sign. The dipole IS a φ-ladder step**, which is why it needs no multiplier.
+
+## Per-node does not scale, and it is NOT the certifier's fault
+
+```
+string_cert (4 lanes, lineage)   one plate  5,988 LUT   = 50 LUT/node
+dipole_cert (2 limbs, -phi)      one plate  5,929 LUT   = 49 LUT/node, DSP 0, CARRY 0
+                                 36 plates ~213,000 LUT = 182% of the part
+```
+Two completely different checks, the same cost. **The expense is the PER-NODE COMPARATOR.**
+
+## At the taps: 76x less, identical coverage
+
+```
+84 taps        LUT    per tap   DSP   CARRY
+W=8          2,806      33.4      0      0
+W=16         6,250      74.4      0    168
+W=32        13,222     157.4      0   1008
+```
+⇒ **A complete verdict on the whole 36-plate arm is 2,806 LUT at W=8.** Coverage is identical
+because **all 4,320 injection sites reach a tap within 180 ticks** — 0 exceptions, worst case
+179, median 25 — so 84 taps × 180 phases covers 4,320 nodes **3.5× over**, and the lag names
+the tick rather than searching for it.
+⚑ **A REAL WIDTH BOUNDARY: the check is carry-free only at W=8.** CARRY appears at W=16 (168)
+and multiplies 6× by W=32 — the `−pa−pb` term starts building adders. The header's
+"negates and adds only, 0 DSP" is exact at 8 bits per limb and costs carry above it.
+
+⛔ **AND I MADE THE WIDE-FLAT-VECTOR MISTAKE A THIRD TIME:** my first `dipole_taps` took the
+whole `25,920 × 2 × W` field as a port — 829,440 bits — and was killed at 540 s. The verdict
+does not need the field, it needs **84 pairs of wires**, which the engine already has.
+(Previously: the 138,240-bit `ov` at 420,118 pins, and the 4,320-bit census bus — both ran
+the box out of RAM.)
