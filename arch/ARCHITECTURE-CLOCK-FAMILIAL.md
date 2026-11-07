@@ -674,3 +674,35 @@ artifact. ⚑ And the **up** arm is at ratio **1.0000**, so the state that matte
 ⛔ NOT MEASURED: place-and-route (these are OOC synthesis numbers), fmax, power, and silicon.
 ⛔ The clock family, the per-orbit lag and the phase odometer are **not** in `stack72` — it is
 engine + injection + verdict only.
+
+# ⚑⚑⚑ ROUTED. HOLD CLOSES ON THE FIRST ROUTE AT EVERY PERIOD — the branch's hypothesis, tested
+
+⛔ OOC synthesis is not routed timing: M08's 216 **passed synthesis and then failed routed
+hold** by 56 ps on 116 of 367,180 endpoints, with a 0.212 ns datapath against **0.367 ns of
+clock skew at Logic Levels 0**. So `stack72` was placed and routed with a real clock.
+
+```
+per=10.0 ns   WNS +7.307   WHS +0.010    critical path 2.693 ns  ->  371.3 MHz
+per= 5.0 ns   WNS +2.352   WHS +0.010    critical path 2.648 ns  ->  377.6 MHz
+per= 3.0 ns   WNS +0.459   WHS +0.010    critical path 2.541 ns  ->  393.5 MHz
+LUT 5,830 · FF 99,362 · identical at every period
+```
+
+**`WHS = +0.010` at all three periods, on the FIRST route each time.** That is the exact 10 ps
+floor the 216's `holdfix3` reached only after **three** attempts (`holdfix`, then relaxing
+15→20 ns, then re-routing).
+⇒ **333 MHz is routable** and the critical path implies **~393 MHz**, against the 216's
+**124.999 MHz measured on silicon**.
+
+⚑ The recurring `+0.010` supports the reading established on `main`: **the router pads to a
+fixed hold floor regardless of the design** — the 216's `cell6_inj` and `cell6_fwd_inj` both
+landed on `+0.010` too. What changed here is that this stack **reaches it without
+intervention**, where the 216 needed three routes and route-thru padding
+(`LUT as Memory 0→20`, `CARRY8 0→9`).
+
+⛔ **STILL NOT MEASURED, and these are not small:** no bitstream, no silicon, no power. This is
+OOC place-and-route, not a device run. The **clock family, the per-orbit lag and the phase
+odometer are NOT in `stack72`** — it is engine + injection + verdict only, so this does **not**
+test the familialized clock itself. The hypothesis that a propagating tick fixes hold remains
+**untested**; what is now measured is that removing the address decode and the seed port
+produces a design that closes hold unaided at 3 ns.
