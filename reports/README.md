@@ -29,3 +29,8 @@ read.** The file is kept on disk, not in git.
 ⚑ This is NOT a provenance exception. The rule is "never delete a REPORT" — the report is kept.
 `checkpoints/ab_route.dcp` stays tracked because it is a deliberate, hash-verified, documented
 continuation point with `PROVENANCE.md` beside it (54.9 MB). A failed intermediate is not that.
+
+`top_216inj_holdfix3.dcp` (71.1 MB) is also untracked, same reasoning: its content is described by
+`top_216inj_holdfix3_timing.rpt` + `_util.rpt`, and **the bitstream and the `.ltx` ARE tracked** —
+those are what you need to reproduce the silicon result. The checkpoint is a continuation point,
+kept on disk.
