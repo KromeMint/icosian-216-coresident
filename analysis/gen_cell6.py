@@ -36,8 +36,16 @@ ICOS = os.path.expanduser("~/icosian-lattice-computer")
 NB, NPL, NSLOT = 7, 6, 120
 
 
-def load():
-    R = json.load(open(f"{ICOS}/plate1/coupled_routes.json"))
+def load(destfile=None):
+    """⛔⛔ `--inverse` TRANSPOSES THE WIRING AND THAT IS THE WRONG MECHANISM.
+    MEASURED `071415Z`: the transpose passes the per-plate gate 720/720 and then loses
+    6,480 of 25,920 nodes at 216 scale (6,480 sources read twice, 5,730 fixed points).
+    ⚑ THE GEOMETRY ALREADY PROVIDES THE DOWN ARM: g5bar.q.g6bar == C^-1, measured 120/120.
+      The inverse is the SAME generator with CONJUGATED LITERALS -- i.e. the same seam
+      sets and the same plumbing code, with DEST' = C^-1 instead of DEST = C.
+      (And `DEST == C` exactly, 120/120, so the table IS the tick.)
+    ⇒ use `--dest analysis/coupled_routes_inv.json`, NOT `--inverse`."""
+    R = json.load(open(destfile if destfile else f"{ICOS}/plate1/coupled_routes.json"))
     DEST = {s: d for s, d in R["local"]}
     for s, d in R["cross"]:
         DEST[s] = d
@@ -65,7 +73,7 @@ def check_inputs(DEST, S):
           f"4 seams x 12 slots, pairwise disjoint, {len(set(allslots))} of 120 slots used")
 
 
-def plan(DEST, S, inverse=False):
+def plan(DEST, S, inverse=False, rev=False, down=False):
     """Return writes[plate] = list of (dest_slot, kind, arg).
 
     kind 'local' -> source is this cell's own sq at (plate, src_slot)
@@ -80,15 +88,32 @@ def plan(DEST, S, inverse=False):
     for p in range(NPL):
         for s in range(NSLOT):
             d = DEST[s]
-            k = seam_of.get(s)
+            # ⛔⛔ `down` TESTS SEAM MEMBERSHIP ON THE *DESTINATION* SLOT, AND IT IS DERIVED,
+            #   NOT GUESSED. Two wrong mechanisms came first, both gated:
+            #     --inverse (transpose)         -> lost 6,480 of 25,920 nodes
+            #     --dest C^-1 (+/- --rev)       -> valid bijection, correct census, and
+            #                                      down o up != identity, 0/25,920 agreement
+            #   Then I derived the TRUE inverse's requirement from the forward permutation
+            #   itself (`071440Z`): the slot map is uniformly Cinv, but the plate/cell/block
+            #   step depends on the seam of the DESTINATION slot. Reason: the forward edge
+            #   was d -> s across seam_of[d], so the inverse's step at source s is governed
+            #   by seam_of[DEST[s]], reversed.
+            k = seam_of.get(d if down else s)
             if k is None:
                 writes[p].append((d, "local", (p, s)))
             elif k == "SEAM1":
-                # plate ring: the value lands on the NEXT plate, same cell
-                writes[(p + 1) % NPL].append((d, "local", (p, s)))
+                # plate ring: the value lands on the NEXT plate, same cell.
+                # ⛔⛔ `rev` REVERSES IT, and that is the OTHER HALF OF THE INVERSE.
+                #   MEASURED `071435Z`: building with DEST = C^-1 alone gave a valid
+                #   bijection with the correct census {30:540, 90:36, 180:36} -- and
+                #   `down o up != identity`, 0 of 25,920 agreement. The 216 permutation
+                #   is (slot tick) (x) (plate advance); inverting only the SLOT half is
+                #   not an inverse. The seam advance must reverse too.
+                step = (p - 1) if (rev or down) else (p + 1)
+                writes[step % NPL].append((d, "local", (p, s)))
             else:
                 # leaves the cell: the destination plate's slot d is fed by the import bus
-                lane = S[k].index(s)
+                lane = S[k].index(d if down else s)
                 # ⚑ carry the SOURCE SLOT `s` alongside the lane. The inverse needs it:
                 #   forward is  slot s --bus lane--> slot d, so the inverse is
                 #   slot d --bus lane--> slot s. The DESTINATION of the inverse is `s`.
@@ -249,15 +274,33 @@ def emit_cell(writes, S, inverse, modname="cell6"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=None, help="directory to write cell6.sv into")
-    ap.add_argument("--inverse", action="store_true")
+    ap.add_argument("--inverse", action="store_true",
+                    help="⛔ DEPRECATED: transposes the wiring and loses 6,480 nodes at 216 "
+                         "scale. Use --dest with a C^-1 table instead.")
+    ap.add_argument("--down", action="store_true",
+                    help="build the DOWN arm: seam membership tested on the DESTINATION "
+                         "slot and the step reversed. DERIVED from the forward perm, not "
+                         "guessed -- use WITH --dest coupled_routes_inv.json.")
+    ap.add_argument("--rev", action="store_true",
+                    help="reverse the seam advance (plate p-1 instead of p+1). Required "
+                         "together with --dest for a TRUE inverse: the 216 perm is "
+                         "(slot tick) x (plate advance) and both halves must invert.")
+    ap.add_argument("--dest", default=None,
+                    help="route table to build from. analysis/coupled_routes_inv.json is "
+                         "DEST = C^-1, which is the DOWN ARM (g5bar.q.g6bar == C^-1, 120/120).")
     ap.add_argument("--module", default="cell6",
                     help="emitted module name. Use cell6_inj to drop into ring36_inj.sv.")
     ap.add_argument("--name", default=None, help="output filename (default derived)")
     a = ap.parse_args()
-    DEST, S = load()
-    print(f"gen_cell6.py  direction={'INVERSE' if a.inverse else 'FORWARD'}")
+    DEST, S = load(a.dest)
+    _dir = ("INVERSE(transpose)" if a.inverse else
+            ("DOWN(C^-1 + dest-seam test)" if (a.dest and a.down) else
+             ("DOWN(C^-1 + reversed seams)" if (a.dest and a.rev) else
+             ("DOWN(C^-1 table only)" if a.dest else
+              ("FORWARD(reversed seams)" if a.rev else "FORWARD")))))
+    print(f"gen_cell6.py  direction={_dir}")
     check_inputs(DEST, S)
-    w = plan(DEST, S, a.inverse)
+    w = plan(DEST, S, a.inverse, a.rev, a.down)
     assert_bijection(w, "INVERSE" if a.inverse else "FORWARD")
     txt = emit_cell(w, S, a.inverse, a.module)
     nwrite = sum(len(v) for v in w.values())
@@ -268,7 +311,7 @@ def main():
         open(p, "w").write(txt)
         print(f"  wrote {p}  ({len(txt)} B)")
         # ⛔ THE REAL GATE, run on the file just written.
-        assert_216_bijection(fn, "INVERSE" if a.inverse else "FORWARD")
+        assert_216_bijection(fn, _dir)
     else:
         print("  (no --out given; not writing)")
 
