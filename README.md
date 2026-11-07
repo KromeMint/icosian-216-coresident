@@ -66,6 +66,7 @@ still readable, even if it wasn't perfect."*
 | M02 | `061505Z NOV 26` | [work order: chip handover](MILESTONES/M02-WORK-ORDER-061505Z.md) — T1–T7 | — |
 | M03 | `061905Z NOV 26` | [first silicon results](MILESTONES/M03-FIRST-SILICON-PRIME-BENCHMARK-061905Z.md) — prime pre-filter, four decades | `reports/v02/` |
 | M04 | `061935Z NOV 26` | [silicon benchmark suite](MILESTONES/M04-SILICON-BENCHMARK-SUITE-061935Z.md) — three engines, measured fmax | `reports/v02/` |
+| M10 | `070300Z NOV 26` | [the MIRROR tick generates the full two-sided group](MILESTONES/M10-THE-MIRROR-TICK-GENERATES-THE-FULL-GROUP-070300Z.md) — conjugation ≠ negation; `|<C,MIRROR>| = 7,200`, reach 30/120 → **120/120**. September's 108+108 is the fitting build. | — |
 | M09 | `070250Z NOV 26` | ⛔ [**SILICON FOUND SEAM3's IMPORT IS DEAD** on 6 of 12 slots](MILESTONES/M09-SILICON-FOUND-SEAM3-IS-HALF-DEAD-070250Z.md) — organization A is half-wired. Qualifies the coresidency claim. No gate could see it. | `reports/v02/` |
 | M08 | `070130Z NOV 26` | [the 216 routes; the free tick pays in HOLD](MILESTONES/M08-THE-FREE-TICK-PAYS-IN-HOLD-070130Z.md) — setup MET +0.308, hold short 56 ps on 116/367k. `Logic Levels: 0` is why. **Not programmed.** | `reports/v02/` |
 | M07 | `062000Z NOV 26` | [213 MHz is BIMODAL, not a band](MILESTONES/M07-OPERABLE-BANDS-NOT-AN-FMAX-062000Z.md) — §8 corrects this file's own headline: 1 clean / 2 runaway at the same clock. **M04's fmax STANDS.** | `reports/v02/` |
