@@ -85,3 +85,40 @@ LUT headroom is the right currency to spend here: route-thrus cost LUTs and the 
 `Phase 7 Hold Fix`. My first ETA of 25–50 min was wrong because I read "iteration 1 reached zero
 overlaps" as "routing done" — Phase 5 runs several iterations, and clearing the last overlaps cost
 setup margin (+6.602 → +0.307), which is why it re-ripped.
+
+
+---
+
+## ⛔ ADDENDUM `070200Z` — THE FIRST HOLD FIX WAS A NO-OP, AND WHY
+
+`holdfix.tcl` set `set_clock_uncertainty -hold 0.100` and ran `route_design -preserve`.
+Measured, all three checkpoints from that run:
+
+```
+TIMING BEFORE                 WNS 0.308  WHS -0.056  hold-violating-paths  116
+TIMING AFTER_PRESERVE_ROUTE   WNS 0.308  WHS -0.156  hold-violating-paths 2000   (under the
+                                                      artificial 100 ps constraint)
+TIMING FINAL_TRUE             WNS 0.308  WHS -0.056  hold-violating-paths  116   (unchanged)
+```
+
+⇒ **`-preserve` preserves the existing routing — which is exactly what has to CHANGE to insert
+delay into a too-fast path.** It ran 168 s and moved nothing. Wrong flag for the job, and the
+over-constraint had no vehicle to act through.
+
+⚑ **AND THERE IS A PURPOSE-BUILT TOOL I DID NOT KNOW ABOUT.** From `help -long phys_opt_design`:
+
+```
+-directive ExploreWithHoldFix            multiple optimization passes, with hold fixing
+-directive ExploreWithAggressiveHoldFix  same, more aggressive
+```
+
+That is this exact problem, and I found it by **reading the tool's own help** rather than
+inventing a remedy. `holdfix2.tcl` now runs `ExploreWithAggressiveHoldFix` on the routed
+checkpoint, then `route_design` **without** `-preserve` to legalize what it changed, then gates on
+the true slack.
+
+⇒ **THE LESSON, which is the same one as the September repo:** before building a workaround, check
+whether the tool already names the problem. I wrote an over-constrain-and-reroute scheme when a
+directive existed for it. Two of tonight's real wins — the TCK-below-fabric-clock rule and the
+`sieve_recur` oracle — came from reading his documentation instead of re-deriving; this one came
+from reading Xilinx's.
