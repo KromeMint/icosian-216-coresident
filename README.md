@@ -1,6 +1,14 @@
 # icosian-216-coresident
 
-> ⚑⚑ **READ [M15](MILESTONES/M15-T5-INJECTION-VERIFIED-ON-SILICON-070450Z.md) FIRST — T5 IS
+> ⚑⚑ **READ [M16](MILESTONES/M16-THE-INTENDED-PERMUTATION-IS-ON-SILICON-070440Z.md) FIRST —
+> THE INTENDED PERMUTATION IS ON SILICON.** `cell6_fwd_inj.sv` routed, programmed and verified
+> **25,920/25,920** at 99.999 MHz — and the OLD oracle now **fails** on 252 nodes, which is the
+> negative control proving the chip runs the new wiring. **The 36 ninety-cycles are restored:**
+> `{30:540, 90:36, 180:36}` instead of `{30:648, 180:36}`. It closed hold on the **first** route
+> at the same `+0.010 ns` the old cell needed three attempts to reach — evidence the hold limit
+> is clock-tree skew, not the permutation. **M09 is fully closed.**
+>
+> ⚑⚑ **THEN [M15](MILESTONES/M15-T5-INJECTION-VERIFIED-ON-SILICON-070450Z.md) FIRST — T5 IS
 > CLOSED.** Injection verified on silicon with **both** controls: 25,920/25,920 against the
 > injection oracle, and **25,919/25,920 against the no-injection oracle** — it fails there on
 > exactly the one node predicted, so the injection is provably doing work. One plate, one of
@@ -41,6 +49,7 @@ conventional-arithmetic reference decoders used here only as controls).
 | `sieve_recur` | window 8,640 → **1,664** survivors, `chk=0x086f` | **bit-exact to the September oracle**, and to closed-form wheel density (1.0041) |
 | `sieve_recur_prog` | **four decades** of window, 8,642 → 3,000,002, one bitstream | wheel density at 1.004 / 1.001 / 1.000 / 1.000 · `ticks = window/30` exactly |
 | `sieve72` | window 8,640 → **2,307** survivors (2,3,5 filter only) | closed-form 2,304 → 1.0013 |
+| **`ring216_inj` FORWARD CELL** | **the INTENDED permutation, on silicon**: 25,920/25,920 at 99.999 MHz, orbits `{30:540, 90:36, 180:36}` | `perm_from_rtl.py` on `cell6_fwd_inj.sv`, with the OLD oracle as a **fired negative control** (252 nodes differ) |
 | **`ring216_inj` + INJECTION** | **T5 CLOSED:** 25,920/25,920 with a one-node override on tick 1; the no-injection oracle fails on exactly the predicted node. Value moved plate 0 → **plate 12** on existing seams | `perm_from_rtl.py`, **positive AND negative** control, smear count 2/2, 180-cycle site |
 | **`ring216_inj`** | **25,920/25,920 nodes** at 9 commanded ticks, **full-dump clean to 124.999 MHz** (fails 5 nodes at 142.9, all bit 5, blocks 4–5) | an **RTL-parsed** oracle, `analysis/perm_from_rtl.py`, with a planted positive control |
 | `scan15` | 120/120 antipodes, order 1023/1023, **fmax ∈ (71.4, 76) MHz** — 18 points, monotonic. 213 MHz is bimodal (M07 §8) | reference rebuilt from `machine_init.hex`; `−V[i]==V[119−i]` for 120/120 |
@@ -79,6 +88,7 @@ still readable, even if it wasn't perfect."*
 
 | # | DTG | milestone | reports |
 |---|---|---|---|
+| M16 | `070440Z NOV 26` | ⚑ [**THE INTENDED PERMUTATION IS ON SILICON**](MILESTONES/M16-THE-INTENDED-PERMUTATION-IS-ON-SILICON-070440Z.md) — `cell6_fwd_inj.sv`, 25,920/25,920 vs its own oracle AND **25,668/25,920 vs the old one (252 nodes differ)**. Orbits `{30:540, 90:36, 180:36}` — **the 36 ninety-cycles restored**. All gates pass, WNS +4.469, WHS +0.010, **hold closed on the FIRST route**. M09 fully closed. | `reports/v02/` |
 | M15 | `070450Z NOV 26` | ⚑ [**T5 INJECTION VERIFIED ON SILICON**](MILESTONES/M15-T5-INJECTION-VERIFIED-ON-SILICON-070450Z.md) — 25,920/25,920 vs the injection oracle **and 25,919/25,920 vs the NO-injection oracle**, differing on exactly the predicted node `F⁸(2)` = plate 12 slot 98. Single-tick override confirmed by smear count; 180-cycle site. ⛔ Records an oracle defect (parsed `cell6_4.sv`, build uses `cell6_inj.sv`) and proves the permutations identical, so M13/M14 stand. | `reports/v02/` |
 | M14 | `062230Z NOV 26` | ⚑ [**FULL 216 BENCHMARK + TOPS HEADROOM**](MILESTONES/M14-216-FULL-BENCHMARK-AND-HEADROOM-062230Z.md) — measured fmax **124.999 MHz** at 25,920/25,920 (1.84× the static bound); 2.913 W vectorless; **92.9% of all logic is address decode**, an injectable cell costs **357×** a plain one; headroom is **FF-bound ~1.45×**. ⛔ Retracts a 142.9 MHz claim made from a 6.67% subsample. | `reports/v02/` |
 | M01 | `061249Z NOV 26` | A+B coresident 216 routed, bitstream, **no injection** — the control arm | `reports/v01/` |
