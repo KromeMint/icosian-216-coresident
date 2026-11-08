@@ -135,6 +135,46 @@ def main():
     print("       192 of 200 RANDOM permutations, because icosian inner products only take 8")
     print("       values. A control that cannot fail is not a control.")
 
+    # ---- HOW THE SEAM SITS ON THE LOOPS. This is what decides the verdict's width.
+    import importlib.util as _iu
+    _gp = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "analysis", "gen_cell6.py")
+    _s = _iu.spec_from_file_location("gc", _gp); _g = _iu.module_from_spec(_s); _s.loader.exec_module(_g)
+    _DEST, SEAMS = _g.load()
+    def _pw(p_, n):
+        r = list(range(len(p_)))
+        for _ in range(n): r = [p_[x] for x in r]
+        return r
+    hexes = sorted(sorted(o) for o in cycles(_pw(C, 5)))
+    check("each hexagon spans EXACTLY ONE loop",
+          all(len({loopof[x] for x in h}) == 1 for h in hexes),
+          "20/20 -- so a per-loop weld constant applies to a WHOLE hexagon")
+
+    print("\n  HOW EACH SEAM SITS ON THE LOOPS:")
+    seamloops = {}
+    for k in sorted(SEAMS):
+        hx = sorted(i for i, h in enumerate(hexes) if set(h) <= set(SEAMS[k]))
+        ls = sorted({loopof[hexes[i][0]] for i in hx})
+        seamloops[k] = ls
+        orthhere = [l for l in ls if meet[l] == (0, 0)]
+        print(f"    {k}: hexes {hx} -> loops {ls}"
+              + ("   <- TOUCHES THE ORTHOGONAL LOOP" if orthhere else ""))
+    check("every seam touches EXACTLY TWO loops",
+          all(len(v) == 2 for v in seamloops.values()), f"{seamloops}")
+    orthloop = [i for i, v in enumerate(meet) if v == (0, 0)][0]
+    common = set.intersection(*[set(v) for v in seamloops.values()])
+    check("every seam shares ONE common loop with every other",
+          len(common) == 1, f"the common loop is {sorted(common)[0]}")
+    touch = [k for k, v in seamloops.items() if orthloop in v]
+    check("EXACTLY ONE seam touches the ORTHOGONAL loop", len(touch) == 1,
+          f"{touch[0]} is the distinguished seam (orthogonal loop {orthloop})")
+
+    nper = max(len(v) for v in seamloops.values())
+    print(f"\n  ⇒ A VERDICT-CARRYING WELD IS {len(SEAMS)} seams x {nper} loops = "
+          f"{len(SEAMS)*nper} BITS PER CELL.")
+    print(f"     ⛔ I first wrote 4 x 4 = 16 by assuming every seam touches every loop.")
+    print(f"        MEASURED: each touches TWO. {len(SEAMS)*nper} bits, not 16.")
+
     # ---- what it replaces, measured off the RTL
     cell = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                         "rtl", "cell6_inj.sv")
