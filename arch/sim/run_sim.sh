@@ -22,7 +22,7 @@ fail=0
 # ⛔ GROUND TRUTH FIRST. arch/magnitude.py re-derives the magnitude arithmetic from HIS
 #   machine_init.hex and emits arch/rtl/mag_table.vh. If his artifacts are absent it prints
 #   NOT MEASURED and exits 2 -- the RTL table must never be trusted without this passing.
-for gen in magnitude field2 orbits; do
+for gen in magnitude field2 orbits weld; do
 printf '%-12s ' "$gen.py"
 mp="$work/$gen.log"
 if python3 "$here/../$gen.py" > "$mp" 2>&1; then
@@ -34,12 +34,13 @@ else
   fail=1
 fi
 done
-for gen in magnitude field2 orbits; do
+for gen in magnitude field2 orbits weld; do
 printf '%-12s ' "$gen table"
 python3 "$here/../$gen.py" --emit "$work/${gen}_regen.vh" > "$work/${gen}_regen.log" 2>&1
 tgt="$rtl/mag_table.vh"
 [ "$gen" = field2 ] && tgt="$rtl/field2_table.vh"
 [ "$gen" = orbits ] && tgt="$rtl/orbit_table.vh"
+[ "$gen" = weld ]   && tgt="$rtl/weld_table.vh"
 if [ ! -s "$work/${gen}_regen.vh" ]; then
   echo "NOT MEASURED: regeneration produced nothing -- see $work/${gen}_regen.log"; fail=1
 elif cmp -s "$work/${gen}_regen.vh" "$tgt"; then echo "matches its generator (byte-identical)"
@@ -88,10 +89,10 @@ else
   fail=1
 fi
 
-for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2; do
+for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
-  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/mag_norm.sv" "$here/$tb.sv" > "$log" 2>&1
+  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
   LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog "$tb" -s "s_$tb" >> "$log" 2>&1
   if ! command grep -qa "Built simulation" "$log"; then
     echo "ELAB FAILED -- see $log"; command grep -aoE '^ERROR.*' "$log" | head -2; fail=1; continue
