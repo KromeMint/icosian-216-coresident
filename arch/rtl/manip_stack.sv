@@ -268,9 +268,34 @@ module manip_stack #(
         // ⚑ the verdict reads the LIVE (advancing) stack, not the injected chain. The
         //   chain is what was written; `live` is what the machine is doing with it.
         wire [W-1:0] r0 = live[p][d][0];
-        wire [W-1:0] r1 = live[p][d][1];
-        wire [W-1:0] r2 = live[p][d][2];
-        wire [W-1:0] r3 = live[p][d][3];
+        // ⛔⛔⛔ r1, r2, r3 WERE DECLARED HERE AND THE THREE ARMS BELOW READ ONLY THEM, SO AT
+        //   LANES=8 LANES 4..7 WERE INVISIBLE TO THE VERDICT -- and all three failed in the
+        //   FALSE-PASS direction. MEASURED (arch/sim/tb_lanes8.sv) with a difference planted at
+        //   lane 7 and FIELD 1's zero-DOF arm:
+        //       pair_cert   read 1, want 0          (certified an illegal difference)
+        //       cert[0]     read 1, want 0
+        //       fieldlive   read 0, want 1          (the VACUITY GUARD saw "nothing written")
+        //   and the window is exactly LANES-4 = 4 ticks, because the advance walks a lane down
+        //   one position per tick and the unfixed arms only notice on arrival at lane 3.
+        //   ⇒ A console write lands inside that window. A certificate that is wrong for one
+        //     tick is wrong.
+        //   ⛔ AND THE WHOLE SUITE WAS BLIND TO IT: every other testbench uses LANES=4, where
+        //     r0..r3 happens to be all of them. The defect was not merely present, it was
+        //     UNREACHABLE. tb_lanes8 exists so that it is reachable.
+        // ⇒ LANES-GENERIC REDUCTIONS. all_zero = no lane differs; hi_zero = order 0 (only
+        //   lane 0 may be non-zero); any_nz = the string has been written.
+        logic all_zero, hi_zero, any_nz;
+        always_comb begin
+          all_zero = 1'b1;
+          hi_zero  = 1'b1;
+          any_nz   = 1'b0;
+          for (int k = 0; k < LANES; k++)
+            if (live[p][d][k] != '0) begin
+              all_zero = 1'b0;
+              any_nz   = 1'b1;
+              if (k > 0) hi_zero = 1'b0;
+            end
+        end
         // ⛔ the LAG is read from the CHAIN -- it is a schedule the console set, and it
         //   must not be re-read through the advance path.
         wire [W-1:0] c0 = chain[p][d*LANES + 0];
@@ -290,9 +315,9 @@ module manip_stack #(
         // is one of the four measured Z[phi] step literals (a-limb; the b-limb rides the
         // next lane up in a 2-limb packing, checked in arch/field2.py).
         // FIELD 1: zero DOF, so the ONLY legal difference is none at all.
-        wire f1_static = (r0 == '0) && (r1 == '0) && (r2 == '0) && (r3 == '0);
+        wire f1_static = all_zero;      // LANES-generic: EVERY lane, not just r0..r3
 
-        wire f2_const = (r1 == '0) && (r2 == '0) && (r3 == '0);
+        wire f2_const = hi_zero;        // LANES-generic: order 0 over ALL lanes
         wire f2_lit   = (r0 == W'(F2_A[0])) || (r0 == W'(F2_A[1]))
                      || (r0 == W'(F2_A[2])) || (r0 == W'(F2_A[3]));
         // ⛔⛔ NOT ALL PAIRS ARE THE SAME KIND, and I had certified them all alike.
@@ -314,6 +339,13 @@ module manip_stack #(
         //     a state of balance" -- this is that sentence as a gate.
         assign pair_cert[d][p] = (p == FLD1)    ? f1_static             :
                                  (p == FLD2)    ? (f2_const && f2_lit)   :
+                                 // ⚑ MAGPAIR READS LANE 0 ONLY, AND THAT IS DELIBERATE,
+                                 //   NOT THE LANES BUG: it carries a signed phi-EXPONENT and
+                                 //   balance IS exponent zero. It never read r1..r3 even at
+                                 //   LANES=4, so it is not lane-blind -- it is single-lane by
+                                 //   construction. Whether a magnitude with high-lane content
+                                 //   should still certify is a SEMANTIC question the work order
+                                 //   does not raise, so it is NOT changed here.
                                  (p == MAGPAIR) ? (r0 == '0)             :
                                                   1'b1;   // schedules/null: no claim
         // ⚑ LIVE = "this pair makes a claim the verdict must honour". The three LAW pairs
@@ -323,7 +355,7 @@ module manip_stack #(
         //   always live, so |pair_live would be a constant 1 and an all-unwritten string
         //   would certify. The guard must be over the FIELD pairs only.
         assign pair_fieldlive[d][p] = (p == LAGPAIR || p == MAGPAIR || p == FLD2) ? 1'b0 :
-                                 ((r0 != '0) | (r1 != '0) | (r2 != '0) | (r3 != '0));
+                                 any_nz;    // LANES-generic: ANY lane written, not just r0..r3
       end
       // ⇒ the string certifies if EVERY LIVE pair at this string certifies. A pair with a
       //   null stack (the SPARE, or any unused top) abstains rather than vetoing.

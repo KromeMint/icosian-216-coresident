@@ -150,7 +150,10 @@ else
   fail=1
 fi
 
-for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld tb_causal tb_twobody; do
+# ⛔ tb_lanes8 IS IN THIS LIST DELIBERATELY. Every other TB uses LANES=4, where the verdict
+#   arms' r0..r3 happens to be ALL the lanes -- so the LANES=8 lane-blindness defect was
+#   UNREACHABLE by the suite, not merely unfixed. Removing it makes it unreachable again.
+for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld tb_causal tb_twobody tb_lanes8; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
   xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/causal_pair.sv" "$rtl/twobody_pair.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
