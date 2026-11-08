@@ -78,6 +78,20 @@ fi
 #   That is NOT the same claim as "the generator emits the same RTL from orbit indices", and
 #   conflating them would be the error I keep making. This runs both through plan()+emit_cell()
 #   and requires byte-identical output, plus HIS check_inputs/assert_bijection on both paths.
+# ⛔ THE SEAM-CONTRIBUTION GATE. I almost reported "en4 has zero effect" from identical
+#   CENSUSES. A cycle-type census does not identify a permutation. This pins the node-by-node
+#   contribution (10% / 5% / 15%, disjoint and additive) so that claim cannot recur.
+printf '%-12s ' "seam_contrib"
+sc="$work/seam_contrib.log"
+if python3 "$here/../seam_contrib.py" > "$sc" 2>&1; then
+  command grep -aoE '=== ALL SEAM-CONTRIBUTION CHECKS PASS ===' "$sc" | head -1
+else
+  rc=$?
+  if [ "$rc" -eq 2 ]; then echo "NOT MEASURED -- $(command grep -aoE 'NOT MEASURED.*' "$sc" | head -1)"
+  else echo "FAILED"; command grep -aE '^  .FAIL.' "$sc" | head -4; fi
+  fail=1
+fi
+
 printf '%-12s ' "orbit_emit"
 oe="$work/orbit_emit.log"
 if python3 "$here/../orbit_emit_check.py" > "$oe" 2>&1; then

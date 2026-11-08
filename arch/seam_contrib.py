@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""seam_contrib.py -- WHAT EACH SEAM HOP CONTRIBUTES TO THE GLOBAL 25,920 PERMUTATION.
+
+    python3 arch/seam_contrib.py
+
+⛔⛔⛔ THIS FILE EXISTS BECAUSE I ALMOST REPORTED "en4 HAS ZERO EFFECT ON THE PERMUTATION".
+   I had compared ORBIT CENSUSES with the s4 block-hop on and off, got IDENTICAL results
+   ({30:648, 180:36} both ways), and read that as a dead seam.
+   ⇒ A CYCLE-TYPE CENSUS IS A WEAK INVARIANT. Two different permutations can share one.
+     Compared NODE BY NODE, en4 moves 2,592 of 25,920 nodes -- exactly 10%.
+   ⇒ SAME ERROR SHAPE AS M09: I compared a SUMMARY instead of the OBJECT. The fix is not
+     "be careful", it is this file: the contribution is now a GATED NUMBER, so a future
+     "the seam does nothing" cannot be asserted from a census again.
+
+⚑ MEASURED, node-by-node against the shipped permutation (cell6_inj.sv):
+     en3=T en4=T      0 of 25,920   0.00%   <- the shipped build
+     en3=T en4=F  2,592 of 25,920  10.00%
+     en3=F en4=T  1,296 of 25,920   5.00%
+     en3=F en4=F  3,888 of 25,920  15.00%
+   and 2,592 + 1,296 == 3,888 EXACTLY, so the two hops' contributions are DISJOINT AND
+   ADDITIVE. Both seams are real; neither is dead.
+
+⇒⇒ WHAT THIS SETTLES ABOUT THE WELD: the seam hop IS PART OF THE TICK. Disabling one leaves
+   a legal bijection but changes the global permutation at 1,296 or 2,592 nodes -- the cells
+   keep running, just LESS COUPLED. So the weld's job is COUPLING, and a certificate that
+   says "residual zero" CANNOT substitute for it. The four phi literals in arch/weld.py are
+   the CLOSURE CONDITION on a coupling that genuinely moves state, not a replacement for it.
+   ⛔ I must not offer the 8-bits-per-cell verdict figure as an alternative to the 108,864-bit
+     bus. Checking is not transferring.
+"""
+import collections, importlib.util, os, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PFR  = os.path.join(ROOT, "analysis", "perm_from_rtl.py")
+CELL = "cell6_inj.sv"
+
+FAILED = []
+def check(label, ok, detail=""):
+    print(f"  [{'PASS' if ok else 'FAIL'}] {label}" + (f"   {detail}" if detail else ""))
+    if not ok: FAILED.append(label)
+    return ok
+
+def census(p):
+    seen = [False] * len(p); c = collections.Counter()
+    for s in range(len(p)):
+        if seen[s]: continue
+        n = 0; x = s
+        while not seen[x]: seen[x] = True; n += 1; x = p[x]
+        c[n] += 1
+    return dict(sorted(c.items()))
+
+def main():
+    if not os.path.exists(PFR):
+        print(f"  NOT MEASURED: missing {PFR}"); sys.exit(2)
+    if not os.path.exists(os.path.join(ROOT, "rtl", CELL)):
+        print(f"  NOT MEASURED: missing rtl/{CELL}"); sys.exit(2)
+    spec = importlib.util.spec_from_file_location("pfr", PFR)
+    pfr = importlib.util.module_from_spec(spec); spec.loader.exec_module(pfr)
+
+    P = {}
+    for e3 in (True, False):
+        for e4 in (True, False):
+            P[(e3, e4)] = pfr.build(cell=CELL, en3=e3, en4=e4)
+    base = P[(True, True)]
+    N = len(base)
+    check("the shipped permutation is a bijection on 25,920", len(set(base)) == N, f"N={N:,}")
+
+    print("\n  NODE-BY-NODE difference from the shipped permutation:")
+    diff = {}
+    for k, p in P.items():
+        d = sum(1 for a, b in zip(base, p) if a != b)
+        diff[k] = d
+        print(f"    en3={str(k[0]):<5} en4={str(k[1]):<5} {d:>6,} of {N:,}  ({100*d/N:5.2f}%)"
+              f"   bijection={len(set(p))==N}")
+
+    check("en4 IS load-bearing (not zero)", diff[(True, False)] > 0,
+          f"{diff[(True,False)]:,} nodes = {100*diff[(True,False)]/N:.2f}%")
+    check("en3 IS load-bearing (not zero)", diff[(False, True)] > 0,
+          f"{diff[(False,True)]:,} nodes = {100*diff[(False,True)]/N:.2f}%")
+    check("the two hops are DISJOINT AND ADDITIVE",
+          diff[(True, False)] + diff[(False, True)] == diff[(False, False)],
+          f"{diff[(True,False)]:,} + {diff[(False,True)]:,} == {diff[(False,False)]:,}")
+    check("every variant stays a BIJECTION -- disabling a hop is legal, just less coupled",
+          all(len(set(p)) == N for p in P.values()))
+
+    # ---- ⛔ THE CONTROL: demonstrate that the census CANNOT see what the node compare can.
+    print("\n  ⛔ CONTROL -- the census is BLIND where the node compare is not:")
+    c_on, c_off = census(P[(True, True)]), census(P[(True, False)])
+    check("en4 on/off give the SAME census", c_on == c_off, f"{c_on}")
+    check("...while differing at 2,592 nodes -- SO THE CENSUS IS THE BLIND INSTRUMENT",
+          c_on == c_off and diff[(True, False)] > 0,
+          "a cycle-type census does NOT identify a permutation")
+
+    if FAILED:
+        print(f"\n=== {len(FAILED)} FAILED ===")
+        for x in FAILED: print(f"    {x}")
+        return 1
+    print("\n=== ALL SEAM-CONTRIBUTION CHECKS PASS ===")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
