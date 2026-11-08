@@ -81,6 +81,31 @@ fi
 # ⛔ THE SEAM-CONTRIBUTION GATE. I almost reported "en4 has zero effect" from identical
 #   CENSUSES. A cycle-type census does not identify a permutation. This pins the node-by-node
 #   contribution (10% / 5% / 15%, disjoint and additive) so that claim cannot recur.
+# ⛔ THE CAUSAL FIELD'S GENERATOR + DRIFT GATE. arch/causal.py re-derives the fan-out depth
+#   from HIS machine_init.hex and emits arch/rtl/causal_table.vh. It PASS/FAILs every claim,
+#   including the two that constrain the design: that depth is a DECODE of Re(q) (so the static
+#   arm is free) and that the per-node lag is NOT a bijection (so the pair is READ-ONLY).
+#   ⚑ If CAUSAL_COLL ever regenerates to 0 the RTL $errors on purpose -- a field that became
+#     safe to feed back is a DESIGN CHANGE and must not be inherited silently.
+printf '%-12s ' "causal.py"
+cp="$work/causal.log"
+if python3 "$here/../causal.py" > "$cp" 2>&1; then
+  echo "PASS -- $(command grep -acE '^  .PASS.' "$cp") claims, $(command grep -aoE 'CAUSAL_COLL=[0-9]+' "$cp" | head -1)"
+else
+  rc=$?
+  if [ "$rc" -eq 2 ]; then echo "NOT MEASURED -- $(command grep -aoE 'NOT MEASURED.*' "$cp" | head -1)"
+  else echo "FAILED"; command grep -aE '^  .FAIL.' "$cp" | head -4; fi
+  fail=1
+fi
+# ⛔ and the emitted table must match what causal.py would emit NOW -- same drift rule as the
+#   magnitude table. A generated file that has drifted from its generator is a silent fork.
+printf '%-12s ' "causal drift"
+cs=$(sha256sum "$rtl/causal_table.vh" | cut -d" " -f1)
+python3 "$here/../causal.py" > "$work/causal_regen.log" 2>&1
+cs2=$(sha256sum "$rtl/causal_table.vh" | cut -d" " -f1)
+if [ "$cs" = "$cs2" ]; then echo "PASS -- causal_table.vh matches its generator"
+else echo "*** DRIFTED from arch/causal.py -- regenerate it ***"; fail=1; fi
+
 printf '%-12s ' "seam_contrib"
 sc="$work/seam_contrib.log"
 if python3 "$here/../seam_contrib.py" > "$sc" 2>&1; then
@@ -103,10 +128,10 @@ else
   fail=1
 fi
 
-for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld; do
+for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld tb_causal; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
-  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
+  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/causal_pair.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
   LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog "$tb" -s "s_$tb" >> "$log" 2>&1
   if ! command grep -qa "Built simulation" "$log"; then
     echo "ELAB FAILED -- see $log"; command grep -aoE '^ERROR.*' "$log" | head -2; fail=1; continue
@@ -115,7 +140,19 @@ for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld; d
   xsim "s_$tb" --runall --nolog > "$out" 2>&1
   v=$(command grep -aoE '=== (PASS|FAIL).*' "$out" | head -1)
   if [ -z "$v" ]; then echo "NOT MEASURED: no verdict line in $out"; fail=1
-  else echo "$v"; case "$v" in *FAIL*) fail=1; command grep -aE '^  FAIL' "$out";; esac
+  else
+    echo "$v"
+    # ⛔⛔ THIS WAS `case "$v" in *FAIL*)` AND IT READ A PASSING RUN AS A FAILURE. tb_causal
+    #   printed "=== PASS tb_causal: 34 checks, 0 FAILED" and the word FAILED inside the PASS
+    #   line matched the pattern -- every generator and all eight testbenches green, and the
+    #   suite still said SIM CHECKS FAILED. An audit that can fail clean is the same defect
+    #   class as one that can pass dirty: the verdict must be read from the VERDICT, not from
+    #   a substring that happens to appear anywhere in the message.
+    case "$v" in
+      "=== PASS"*) ;;
+      "=== FAIL"*) fail=1; command grep -aE '^  FAIL' "$out";;
+      *) echo "NOT MEASURED: unparseable verdict '"'"'$v'"'"'"; fail=1;;
+    esac
   fi
 done
 
@@ -144,10 +181,20 @@ endmodule
 \`default_nettype wire
 SV
   el="$work/_ext_$N.log"
-  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$work/_ext.sv" > "$el" 2>&1
+  rm -rf "xsim.dir/x_$N"          # ⛔ no stale snapshot to replay. See the note below.
+  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/causal_pair.sv" "$work/_ext.sv" > "$el" 2>&1
   LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog _ext -s "x_$N" >> "$el" 2>&1
   if command grep -qa "Built simulation" "$el"; then
     r=$(xsim "x_$N" --runall --nolog 2>&1 | command grep -aoE 'ELAB_OK.*' | head -1)
+    # ⛔⛔ THIS GATE READ A STALE SNAPSHOT AND REPORTED IT AS THE CURRENT RESULT. When
+    #   elaboration failed, `xsim x_5` replayed a snapshot left by an earlier suite run and
+    #   printed "ELAB_OK NP=8" for the NPAIR=5 case. It failed SAFE that time (reported NOT
+    #   GATED, which is a failure) but the same path could equally report a stale PASS -- an
+    #   audit that can pass dirty is not an audit. ⇒ The reported NP must MATCH the requested
+    #   N, and the snapshot directory is removed before each run so there is nothing to replay.
+    if ! echo "$r" | command grep -qa "NP=$N"; then
+      echo "*** STALE OR MISSING SNAPSHOT: requested NPAIR=$N but read '$r'"; fail=1; continue
+    fi
     if [ "$N" -lt 6 ]; then echo "*** NOT GATED (an \$error was expected): $r"; fail=1
     else echo "elaborates -- $r"; fi
   else

@@ -116,6 +116,17 @@ module manip_stack #(
   //   pairs 0,1,2 = field 1/2/3 · 3 = magnitude · 4 = the tick-lag · NPAIR-1 = SPARE
   localparam int SPARE   = NPAIR-1;
   localparam int LAGPAIR = 4;
+  // ⚑⚑⚑ THE SPARE IS NOW THE CAUSAL PAIR. CO 080800Z: the tick is the first injection, and
+  //   the real nature of the model is a FAN-OUT -- node 0 ticks, its neighbours take their
+  //   first tick while node 0 takes its second. We KEEP the synchronous arm and ADD this one.
+  //   CO 080815Z: "with my clock family, having a global clock gives every node a global tick
+  //   reference regardless of the local holonomy depth." ⇒ depth is a PHASE OFFSET in the
+  //   family, NOT an activation delay. I had built a clamp; there is no "not started" state.
+  // ⛔⛔ READ-ONLY. MEASURED (arch/causal.py): the per-node depth lag collides on 32 OF 120
+  //   nodes at EVERY phase, so it is NOT a bijection. The LAG section below already warned
+  //   "per-node lags break the bijection" and this field is exactly that. It is a COMPARISON
+  //   arm: read, never advanced into, and it emits NOTHING a carrier could latch.
+  localparam int CAUSAL  = SPARE;
 
   // ================= THE TICK TOP =================================================
   // 1080 = 180 x 3 x 2 BY CARRY (a carrier is a carry, so the period is a PRODUCT, not an
@@ -195,9 +206,12 @@ module manip_stack #(
             //   commit concept is not in the architecture: writing the inject top IS the
             //   injection. The chain stays as the record of what was written.
             for (int k = 0; k < LANES; k++) live[p][d][k] <= chain[p][d*LANES + k];
-          end else if (p != LAGPAIR && p != FLD3) begin
+          end else if (p != LAGPAIR && p != FLD3 && p != CAUSAL) begin
             // ⛔ the LAG and FIELD 3 do NOT advance: they are SCHEDULES, not difference
             //   stacks. Advancing a schedule makes the read phase drift every tick.
+            // ⛔ nor does CAUSAL: its lanes hold the observed node's REAL LIMB PAIR, which is a
+            //   STATIC property of that node. Advancing it would walk the Re value off the
+            //   nine legal carrier shells and the decode would read `legal`=0 forever.
             for (int k = 0; k < LANES-1; k++) live[p][d][k] <= live[p][d][k] + live[p][d][k+1];
             live[p][d][LANES-1] <= live[p][d][LANES-1];
           end
@@ -233,6 +247,18 @@ module manip_stack #(
   // ⚑ Each pair is certified IN THE DIFFERENCE FORM: the static is a formula and is NOT
   //   stored, so in difference coordinates the static is ZERO and a nonzero stack IS the
   //   residual. dipole: child[j] == -phi*child[j-1] -> (-b, -a-b). Negates and adds, 0 DSP.
+  // ⛔ DECLARED HERE, ABOVE THE ROLLUP THAT READS THEM. They were declared at the
+  //   instantiation site further down and three testbenches failed with "identifier 'cz_ok'
+  //   is used before its declaration". Verilog is order-sensitive for this; the error was
+  //   mine and it was caught by elaboration, not by me.
+  logic [2:0] cz_depth;
+  logic       cz_legal, cz_is_seed, cz_agrees, cz_ok;
+  logic [4:0] cz_sync_ph, cz_ph;
+  // the ARM: lane 2 of the causal chain carries (expected depth + 1). Zero means unwritten.
+  wire [W-1:0] cz_arm  = live[CAUSAL][0][2];
+  wire         cz_armed = (cz_arm != '0);
+  wire [2:0]   cz_want  = 3'(cz_arm - 1'b1);
+
   logic [NPAIR-1:0] pair_cert  [0:NTAP-1];
   logic [NPAIR-1:0] pair_live  [0:NTAP-1];
   logic [NPAIR-1:0] pair_fieldlive [0:NTAP-1];   // the vacuity guard: FIELD pairs only
@@ -316,10 +342,48 @@ module manip_stack #(
           if (pair_live[q][p]) acc = acc & pair_cert[q][p];
         end
       end
-      assign pair_ok[p]   = acc;
-      assign pair_used[p] = accl;
+      // ⚑ THE CAUSAL SLOT REPORTS ITS OWN VERDICT HERE. Every other pair rolls up its
+      //   per-string cert; the causal pair is a two-sided control on ONE observed node.
+      // ⛔⛔⛔ AND IT NEEDS AN EXPLICIT ARM, WHICH I LEARNED FROM MY OWN TESTS FAILING.
+      //   I first wrote pair_used[CAUSAL] = cz_legal. tb_reset and tb_stack immediately read
+      //   pair_used = 43 instead of 11 and "the SPARE never claims: got 1 want 0". CAUSE: an
+      //   UNWRITTEN causal pair holds Re=(0,0), and (0,0) IS a legal carrier shell -- the
+      //   belt, depth 3. So "the observed node is on the belt" was indistinguishable from
+      //   "nobody wrote an observation." That is the M09 shape, and this file already carries
+      //   the rule: "A CONTROL CAN NO LONGER BE AN ABSENCE."
+      //   ⇒ LANE 2 IS THE ARM AND IT CARRIES THE CONSOLE'S EXPECTED DEPTH, BIASED BY ONE, so
+      //     that zero is never a valid arm. Unwritten => 0 => not armed => ABSTAIN, which
+      //     restores the old invariant exactly. Written => the claim is CHECKED, not trusted:
+      //     the decode's depth must equal what the console said it would be.
+      //   ⚑ The bias-by-one is the same trick as the magnitude pair's phi-lane discriminator:
+      //     pick an encoding in which the un-written state cannot spell a legal claim.
+      assign pair_ok[p]   = (p == CAUSAL)
+                            ? (!cz_armed ? 1'b1
+                                         : (cz_ok && cz_legal && (cz_depth == cz_want)))
+                            : acc;
+      assign pair_used[p] = (p == CAUSAL) ? cz_armed : accl;
     end
   endgenerate
+
+  // ================= THE CAUSAL PAIR ==============================================
+  // The observed node's real limb pair arrives on the CAUSAL chain's first two lanes. The
+  // console writes it; nothing here advances it. `t` is the SHARED global tick -- that is the
+  // whole point: both arms index the same instant, which is what makes them comparable.
+  // ⛔⛔ I FIRST ADDED SEVEN OUTPUT PORTS FOR THIS AND IT BROKE tb_stack AND tb_stack2
+  //   OUTRIGHT -- both instantiate with `.*`, so a new port is an undeclared signal in the
+  //   testbench. That is precisely the "world deconstruction project" the CO ruled out, and
+  //   this module's own header claims "ADDING A PAIR IS NPAIR+1. Nothing else changes."
+  //   My own extensibility claim failed its own test for the SECOND time in this file.
+  //   ⇒ THE VERDICT CHANNEL ALREADY EXISTS: pair_ok[] / pair_used[], one bit per pair. That
+  //     is what a per-pair rollup is FOR. Zero new ports. The phase indices stay internal and
+  //     the testbench reaches them hierarchically, exactly as lag_d_probe already does.
+  causal_pair #(.W(W), .NC(30), .CLK(CLK)) u_causal (
+      .clk(clk), .go(go),
+      .re_a(live[CAUSAL][0][0]), .re_b(live[CAUSAL][0][1]),
+      .t(t),
+      .depth(cz_depth), .legal(cz_legal),
+      .sync_phase(cz_sync_ph), .causal_phase(cz_ph),
+      .is_seed(cz_is_seed), .agrees(cz_agrees), .ctl_ok(cz_ok));
 
   logic [NTAP-1:0] seen_q;
   always_ff @(posedge clk)
