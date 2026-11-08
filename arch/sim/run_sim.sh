@@ -73,6 +73,21 @@ else
 fi
 fi
 
+# ⛔ THE EMISSION-LAYER GATE. orbits.py proves the orbit form reproduces the seam SLOT LISTS.
+#   That is NOT the same claim as "the generator emits the same RTL from orbit indices", and
+#   conflating them would be the error I keep making. This runs both through plan()+emit_cell()
+#   and requires byte-identical output, plus HIS check_inputs/assert_bijection on both paths.
+printf '%-12s ' "orbit_emit"
+oe="$work/orbit_emit.log"
+if python3 "$here/../orbit_emit_check.py" > "$oe" 2>&1; then
+  command grep -aoE '=== ORBIT EMISSION IS IDENTICAL TO THE SHIPPED PATH ===' "$oe" | head -1
+else
+  rc=$?
+  if [ "$rc" -eq 2 ]; then echo "NOT MEASURED -- $(command grep -aoE 'NOT MEASURED.*' "$oe" | head -1)"
+  else echo "FAILED"; command grep -aE '^  .FAIL.' "$oe" | head -4; fi
+  fail=1
+fi
+
 for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
