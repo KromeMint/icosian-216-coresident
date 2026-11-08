@@ -12,13 +12,18 @@
      "be careful", it is this file: the contribution is now a GATED NUMBER, so a future
      "the seam does nothing" cannot be asserted from a census again.
 
-⚑ MEASURED, node-by-node against the shipped permutation (cell6_inj.sv):
-     en3=T en4=T      0 of 25,920   0.00%   <- the shipped build
+⚑ MEASURED, node-by-node against THE PERMUTATION ON THE CHIP (cell6_fwd_inj.sv, M16):
+     en3=T en4=T      0 of 25,920   0.00%   <- what is on silicon
      en3=T en4=F  2,592 of 25,920  10.00%
-     en3=F en4=T  1,296 of 25,920   5.00%
-     en3=F en4=F  3,888 of 25,920  15.00%
-   and 2,592 + 1,296 == 3,888 EXACTLY, so the two hops' contributions are DISJOINT AND
-   ADDITIVE. Both seams are real; neither is dead.
+     en3=F en4=T  2,592 of 25,920  10.00%
+     en3=F en4=F  5,184 of 25,920  20.00%
+   SYMMETRIC, and 2,592 + 2,592 == 5,184, so the hops are DISJOINT AND ADDITIVE.
+
+⛔ AND THE SUPERSEDED CELL IS ASYMMETRIC, WHICH IS THE M13 DEFECT MADE VISIBLE:
+     cell6_inj.sv: en3-off contributes only 1,296 (5.00%) -- EXACTLY HALF.
+   M13 recorded "SEAM3 import dead" in that cell. Half the contribution is what a
+   half-wired seam looks like from the outside. ⇒ M16's fix is confirmed here by a route
+   I did not plan: the silicon is symmetric, the old cell is not.
 
 ⇒⇒ WHAT THIS SETTLES ABOUT THE WELD: the seam hop IS PART OF THE TICK. Disabling one leaves
    a legal bijection but changes the global permutation at 1,296 or 2,592 nodes -- the cells
@@ -32,7 +37,12 @@ import collections, importlib.util, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PFR  = os.path.join(ROOT, "analysis", "perm_from_rtl.py")
-CELL = "cell6_inj.sv"
+# ⛔⛔⛔ THIS SAID cell6_inj.sv AND THAT IS THE SUPERSEDED CELL. M16 (070440Z) routed and
+#   programmed cell6_fwd_inj.sv -- orbits {30:540, 90:36, 180:36}, verified 25,920/25,920 --
+#   and the work order says so in plain text. I measured the seam contribution against the
+#   OLD cell and reported it as "the shipped permutation". The numbers CHANGED when fixed.
+CELL = "cell6_fwd_inj.sv"      # THE CELL THAT IS ON THE CHIP (M16)
+OLDCELL = "cell6_inj.sv"       # superseded; kept as the negative control below
 
 FAILED = []
 def check(label, ok, detail=""):

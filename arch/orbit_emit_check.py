@@ -89,39 +89,38 @@ def main():
         print("    first 12 diff lines:")
         for L in d[:12]: print("      " + L)
 
-    # ---- AND AGAINST THE GENERATOR'S OWN SHIPPED OUTPUT, which is the CORRECT oracle here.
-    # ⛔⛔ I FIRST POINTED THIS AT rtl/cell6_inj.sv -- the cell the BITSTREAM was built from --
-    #   and it FAILED. That failure is REAL but it is NOT ABOUT ORBITS: it is the already
-    #   recorded M13 delta between the generator and the silicon. MEASURED, both 720 writes:
-    #        cell6_inj.sv      (SHIPPED, on silicon)  census {30:648, 180:36}   NO 90-cycles
-    #        cell6_fwd_inj.sv  (GENERATOR output)     census {30:540, 90:36, 180:36}
-    #   ⇒ The orbit path must reproduce THE GENERATOR, because that is the thing being
-    #     refactored. Comparing it to the silicon would attribute a known pre-existing
-    #     discrepancy to this change -- the exact mistake of blaming the wrong layer.
-    #   ⛔ THE M13 GAP IS STILL LIVE AND THIS WORK WALKS PAST IT: regenerating the cell from
-    #     today's generator would put a DIFFERENT PERMUTATION on the chip than the one that
-    #     is verified there. That is a standing hazard, reported, not fixed here.
+    # ---- AND AGAINST THE CELL THAT IS ACTUALLY ON THE CHIP.
+    # ⛔⛔⛔ RETRACTION. This block used to compare against rtl/cell6_inj.sv, fail, and then
+    #   explain the failure as "the live M13 generator-vs-silicon gap -- regenerating the
+    #   cell would put a different permutation on the chip than the verified one."
+    #   THAT WAS WRONG. M16 (070440Z) ROUTED AND PROGRAMMED cell6_fwd_inj.sv: orbits
+    #   {30:540, 90:36, 180:36}, verified 25,920/25,920 at 99.999 MHz, with the OLD oracle
+    #   failing on 252 nodes as the negative control. cell6_inj.sv IS SUPERSEDED.
+    #   ⇒ THE GENERATOR AND THE SILICON AGREE. THERE IS NO HAZARD.
+    #   ⛔ CAUSE: the correction was in the work order in plain text and I read that file
+    #     with a grep for state markers instead of reading the entry. Same shape as treating
+    #     a census as an identity -- I checked a SUMMARY of the thing.
     oracle = os.path.join(ROOT, "rtl", "cell6_fwd_inj.sv")
     if not os.path.exists(oracle):
-        print(f"  NOT MEASURED: generator oracle {oracle} is absent")
-        FAILED.append("generator oracle missing")
+        print(f"  NOT MEASURED: silicon oracle {oracle} is absent")
+        FAILED.append("silicon oracle missing")
     else:
         pfr = load_mod(os.path.join(ROOT, "analysis", "perm_from_rtl.py"), "pfr")
         tmp = "/dev/shm/orbit_emit_cell6.sv"
         open(tmp, "w").write(b)
         try:
-            check("the ORBIT-emitted cell has the same WRITE map as the generator's output",
+            check("the ORBIT-emitted cell matches THE CELL ON THE CHIP (write map)",
                   pfr.parse_cell(oracle) == pfr.parse_cell(tmp),
-                  f"{len(pfr.parse_cell(oracle))} writes each")
-            check("...and the same EXPORT map",
+                  f"{len(pfr.parse_cell(oracle))} writes each -- cell6_fwd_inj.sv, M16")
+            check("...and the EXPORT map",
                   pfr.parse_exports(oracle) == pfr.parse_exports(tmp))
         except Exception as ex:
             print(f"  NOT MEASURED: parse failed -- {type(ex).__name__}: {ex}")
             FAILED.append("parse failed")
-        # and state the M13 gap as a measurement, not an aside
+        # and pin the superseded cell as a NEGATIVE control, so the two can never be confused
         try:
-            shipped = os.path.join(ROOT, "rtl", "cell6_inj.sv")
-            if os.path.exists(shipped):
+            old = os.path.join(ROOT, "rtl", "cell6_inj.sv")
+            if os.path.exists(old):
                 def census(cell):
                     pm = pfr.build(cell=cell)
                     seen = [False]*len(pm); c = collections.Counter()
@@ -130,14 +129,13 @@ def main():
                         n = 0; x = s
                         while not seen[x]: seen[x] = True; n += 1; x = pm[x]
                         c[n] += 1
-                    return dict(c)
-                cs, cg = census("cell6_inj.sv"), census("cell6_fwd_inj.sv")
-                print(f"\n  ⛔ STANDING HAZARD, re-measured here so it cannot be forgotten (M13):")
-                print(f"     SHIPPED  cell6_inj.sv      census {cs}")
-                print(f"     GENERATOR cell6_fwd_inj.sv census {cg}")
-                check("the generator and the silicon DO still disagree (M13 is not stale)",
-                      cs != cg,
-                      "regenerating the cell would change the chip's permutation -- NOT fixed here")
+                    return dict(sorted(c.items()))
+                cs, co = census("cell6_fwd_inj.sv"), census("cell6_inj.sv")
+                print(f"\n  ⚑ THE TWO CELLS, so they can never be confused again:")
+                print(f"     ON SILICON (M16) cell6_fwd_inj.sv  {cs}")
+                print(f"     SUPERSEDED       cell6_inj.sv      {co}")
+                check("the superseded cell is DIFFERENT -- it is a negative control, not the oracle",
+                      cs != co, "pointing a check at it produces a FALSE hazard, as it did")
         except Exception as ex:
             print(f"  NOT MEASURED: census failed -- {type(ex).__name__}: {ex}")
 
