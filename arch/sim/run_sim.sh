@@ -81,6 +81,28 @@ fi
 # ⛔ THE SEAM-CONTRIBUTION GATE. I almost reported "en4 has zero effect" from identical
 #   CENSUSES. A cycle-type census does not identify a permutation. This pins the node-by-node
 #   contribution (10% / 5% / 15%, disjoint and additive) so that claim cannot recur.
+# ⛔ THE TWO-BODY POTENTIAL'S GENERATOR + DRIFT GATE. arch/twobody.py derives the resolvent of
+#   the one-hop propagative tick (F3/R6/R7) EXACTLY in Fraction, cross-checks it against an
+#   independent numpy pinv, and emits nine literals. It also GATES that its shell keys are
+#   byte-identical to causal_table's, so the two tables cannot drift apart.
+#   ⚑ Its strongest internal check is the GAUGE: sum_i size_i * num_i == 0.
+printf '%-12s ' "twobody.py"
+tp="$work/twobody.log"
+if python3 "$here/../twobody.py" > "$tp" 2>&1; then
+  echo "PASS -- $(command grep -acE '^  .PASS.' "$tp") claims, $(command grep -aoE 'TWOB_DEN=[0-9]+' "$tp" | head -1)"
+else
+  rc=$?
+  if [ "$rc" -eq 2 ]; then echo "NOT MEASURED -- $(command grep -aoE 'NOT MEASURED.*' "$tp" | head -1)"
+  else echo "FAILED"; command grep -aE '^  .FAIL.' "$tp" | head -4; fi
+  fail=1
+fi
+printf '%-12s ' "twobody drift"
+ts=$(sha256sum "$rtl/twobody_table.vh" | cut -d" " -f1)
+python3 "$here/../twobody.py" > "$work/twobody_regen.log" 2>&1
+ts2=$(sha256sum "$rtl/twobody_table.vh" | cut -d" " -f1)
+if [ "$ts" = "$ts2" ]; then echo "PASS -- twobody_table.vh matches its generator"
+else echo "*** DRIFTED from arch/twobody.py -- regenerate it ***"; fail=1; fi
+
 # ⛔ THE CAUSAL FIELD'S GENERATOR + DRIFT GATE. arch/causal.py re-derives the fan-out depth
 #   from HIS machine_init.hex and emits arch/rtl/causal_table.vh. It PASS/FAILs every claim,
 #   including the two that constrain the design: that depth is a DECODE of Re(q) (so the static
@@ -128,10 +150,10 @@ else
   fail=1
 fi
 
-for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld tb_causal; do
+for tb in tb_reset tb_stack tb_stack2 tb_lagcert tb_magcert tb_field2 tb_weld tb_causal tb_twobody; do
   printf '%-12s ' "$tb"
   log="$work/$tb.log"
-  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/causal_pair.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
+  xvlog -sv --nolog -i "$rtl" "$rtl/manip_stack.sv" "$rtl/causal_pair.sv" "$rtl/twobody_pair.sv" "$rtl/mag_norm.sv" "$rtl/weld_cert.sv" "$here/$tb.sv" > "$log" 2>&1
   LIBRARY_PATH=/usr/lib/x86_64-linux-gnu xelab -debug typical --nolog "$tb" -s "s_$tb" >> "$log" 2>&1
   if ! command grep -qa "Built simulation" "$log"; then
     echo "ELAB FAILED -- see $log"; command grep -aoE '^ERROR.*' "$log" | head -2; fail=1; continue

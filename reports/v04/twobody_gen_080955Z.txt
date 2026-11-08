@@ -1,0 +1,66 @@
+==================================================================================================
+1. THE SCHEME: shells by EXACT inner product, and the scale is MEASURED
+==================================================================================================
+  [PASS] <q,q> identical on every carrier node, so one scale exists   {(4, 0)}
+  scale <q,q> = (4, 0) = 4;  shells = 9;  sizes = [1, 12, 20, 12, 30, 12, 20, 12, 1]  (sum 120)
+  [PASS] there are exactly NINE shells, matching his 'classes = 9' THEOREM row   9
+  [PASS] the adjacency shell is 12-regular (the one-hop relation of F3/A2b)   degrees {12: 120}
+  [PASS] the adjacency overlap is phi/2 as his table states (THEOREM)   3.23606797749979/4.0 = 0.809016994375 vs 0.809016994375
+
+==================================================================================================
+2. THE INTERSECTION NUMBERS -- INTEGERS, and WELL-DEFINEDNESS IS CHECKED
+==================================================================================================
+  B[i][j] = how many of the 12 neighbours of a node in shell i lie in shell j.
+  ⛔ This is only well-defined if it does NOT depend on WHICH node in shell i. That is
+    the association-scheme property and it is CHECKED, not assumed -- if it fails, the
+    potential is not a class function and the whole nine-literal claim collapses.
+  [PASS] the intersection numbers are WELL-DEFINED (it IS an association scheme)
+
+             shell  size |    0    1    2    3    4    5    6    7    8
+            (4, 0)     1 |    0   12    0    0    0    0    0    0    0
+            (0, 2)    12 |    1    5    5    1    0    0    0    0    0
+            (2, 0)    20 |    0    3    3    3    3    0    0    0    0
+           (-2, 2)    12 |    0    1    5    0    5    1    0    0    0
+            (0, 0)    30 |    0    0    2    2    4    2    2    0    0
+           (2, -2)    12 |    0    0    0    1    5    0    5    1    0
+           (-2, 0)    20 |    0    0    0    0    3    3    3    3    0
+           (0, -2)    12 |    0    0    0    0    0    1    5    5    1
+           (-4, 0)     1 |    0    0    0    0    0    0    0   12    0
+  [PASS] every row of B sums to 12 (the degree)   row sums [12, 12, 12, 12, 12, 12, 12, 12, 12]
+
+==================================================================================================
+3. THE RESOLVENT, EXACTLY, IN Fraction -- nine rational literals
+==================================================================================================
+  Solve (I - B/12) x = e_0 - (sizes/120) on the mean-zero subspace, in EXACT rationals.
+  [PASS] the exact solution satisfies ALL K original equations with ZERO residual (incl. the one replaced by the gauge)   residual ['0', '0', '0', '0', '0', '0', '0', '0', '0']
+  [PASS] and the gauge sum_i size_i * x_i == 0 holds exactly
+
+     shell <q0,qj>           cos  size           G(0,j) EXACT          float
+            (4, 0)   1.000000000     1              3701/3150    1.174920635
+            (0, 2)   0.809016994    12             2309/12600    0.183253968
+            (2, 0)   0.500000000    20                73/1800    0.040555556
+           (-2, 2)   0.309016994    12                 8/1575    0.005079365
+            (0, 0)   0.000000000    30                  -1/30   -0.033333333
+           (2, -2)  -0.309016994    12               -92/1575   -0.058412698
+           (-2, 0)  -0.500000000    20              -127/1800   -0.070555556
+           (0, -2)  -0.809016994    12            -1091/12600   -0.086587302
+           (-4, 0)  -1.000000000     1              -299/3150   -0.094920635
+  [PASS] CROSS-CHECK against an INDEPENDENT numpy pinv on the full 120x120   worst |exact - numpy| = 2.498e-15  (a second method, not a second run of mine)
+
+==================================================================================================
+4. EMITTING arch/rtl/twobody_table.vh
+==================================================================================================
+  [PASS] the potential is RATIONAL (no sqrt5) -- the scheme's intersection numbers are integers   common denominator 12600
+  wrote /home/huckleberry/Desktop/icosian-216-machine/arch/rtl/twobody_table.vh (1189 B)
+  TWOB_DEN=12600; numerators [14804, 2309, 511, 64, -420, -736, -889, -1091, -1196]
+  [PASS] the twobody shell keys are IDENTICAL to causal_table's, so both tables share one index   causal [(2, 0), (0, 1), (1, 0), (-1, 1), (0, 0), (1, -1), (-1, 0), (0, -1), (-2, 0)]
+                       twobody [(2, 0), (0, 1), (1, 0), (-1, 1), (0, 0), (1, -1), (-1, 0), (0, -1), (-2, 0)]
+  [PASS] and every key is EVEN before halving (so the shared index is exact, not rounded)
+
+  ⛔ NOT CLAIMED: that this reproduces a MEASURED potential; that the normalisation is
+    right (G_nat is a DEFINITION in his table and kappa's gravity reading is graded
+    CONJECTURAL BY HIM -- I am not upgrading his grades); anything about mass.
+
+==================================================================================================
+FAILED: none
+==================================================================================================

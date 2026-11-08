@@ -36,6 +36,23 @@
 //   And depth(n) == depth_I(seed^-1 . n) on 120 OF 120 SEEDS, so an arbitrary injection site
 //   is ONE golden_mul_cp by an elaboration constant and then this same decode.
 //
+//
+// ⛔⛔⛔ CORRECTION, 080950Z, AFTER READING THE FIELD EQUATIONS (F3/R7). THIS MODULE IS **NOT**
+//   THE FRAMEWORK'S PROPAGATIVE TICK, AND MUST NOT BE DESCRIBED AS ONE.
+//   F3 verbatim: "The propagative tick transfers ONE HOP PER TICK (A2b) with causal depth =
+//   diameter 5 (R7); the CROSS-SCALE ORDER-30 BEAT re-injects the deficit."
+//   F3 names TWO mechanisms. The propagative tick is the ONE-HOP ADJACENCY TRANSFER. The
+//   order-30 beat is C. THIS MODULE OFFSETS C BY THE DEPTH -- and causal.py measures that C is
+//   NOT an adjacency step (0 of 120 land on a neighbour). So the DEPTH is his theorem and is
+//   correct; the OPERATOR it is applied to is the order-30 beat, not the propagative tick.
+//   ⇒ What this module is: a valid READ-ONLY comparison arm between the synchronous read and a
+//     depth-offset read of the SAME order-30 operator. That is useful and it is tested.
+//   ⇒ What it is NOT: F3's one-hop propagation. The one-hop relaxation's physical content is a
+//     CLASS FUNCTION and lives in arch/twobody.py + arch/rtl/twobody_pair.sv as nine literals.
+//   ⇒ ALSO HIS THEOREMS, NOT MY FINDINGS: "diameter 5 = causal depth of the temporal field"
+//     and "classes = 9" are graded THEOREM rows in his table 1.2. I measured both
+//     independently and first reported them as carrier properties I had found. The
+//     measurements stand; the novelty did not.
 // ⚑ THE FREE CONTROL: depth(seed) == 0, so the seed's causal phase IS t mod NC at every tick,
 //   forever. Agreement at the seed is a positive control that costs nothing and CANNOT be
 //   vacuous -- it is the one place the two arms must agree, so a dead comparator shows up.
