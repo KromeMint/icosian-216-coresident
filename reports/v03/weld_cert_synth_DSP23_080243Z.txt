@@ -1,0 +1,340 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 14-aug-2027.
+
+****** Vivado v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:01:26 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Nov  7 19:54:34 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source /home/huckleberry/Desktop/icosian-216-machine/arch/synth_stack.tcl -notrace
+STACK: top=weld_cert W=8 NPAIR=6 NTAP=84 period=20.0 part=xck26-sfvc784-2LV-c
+Command: synth_design -top weld_cert -part xck26-sfvc784-2LV-c -mode out_of_context -flatten_hierarchy none
+INFO: [Vivado_Tcl 97-130] Option flatten_hierarchy used for synth_design is: none
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 7 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 1287562
+---------------------------------------------------------------------------------
+Starting Synthesize : Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 2214.109 ; gain = 497.586 ; free physical = 1339 ; free virtual = 41728
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'weld_cert' [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/weld_cert.sv:32]
+INFO: [Synth 8-6155] done synthesizing module 'weld_cert' (0#1) [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/weld_cert.sv:32]
+---------------------------------------------------------------------------------
+Finished Synthesize : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2300.078 ; gain = 583.555 ; free physical = 1239 ; free virtual = 41629
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2317.891 ; gain = 601.367 ; free physical = 1238 ; free virtual = 41627
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xck26-sfvc784-2LV-c
+INFO: [Synth 8-6742] Reading net delay rules and data
+INFO: [Device 21-403] Loading part xck26-sfvc784-2LV-c
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2326.797 ; gain = 610.273 ; free physical = 1238 ; free virtual = 41627
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2326.797 ; gain = 610.273 ; free physical = 1234 ; free virtual = 41624
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   3 Input   28 Bit       Adders := 2     
++---Muxes : 
+	   4 Input    3 Bit        Muxes := 1     
+	   4 Input    1 Bit        Muxes := 1     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1248 (col length:96)
+BRAMs: 288 (col length: RAMB18 96 RAMB36 48)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+DSP Report: Generating DSP res_a2, operation Mode is: A*B.
+DSP Report: operator res_a2 is absorbed into DSP res_a2.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a4 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a3 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a4 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a4 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a4 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a3 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_a0 is absorbed into DSP res_a0.
+DSP Report: operator res_a2 is absorbed into DSP res_a0.
+DSP Report: Generating DSP res_a, operation Mode is: PCIN+A:B+(C:0x1).
+DSP Report: operator res_a is absorbed into DSP res_a.
+DSP Report: Generating DSP res_a3, operation Mode is: A*B.
+DSP Report: operator res_a3 is absorbed into DSP res_a3.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_a2 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b3, operation Mode is: A*B.
+DSP Report: operator res_b3 is absorbed into DSP res_b3.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b5 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b4 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b5 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b5 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b5 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b4 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_b3 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_a4 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A*B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: operator res_a4 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b0, operation Mode is: PCIN+A:B.
+DSP Report: operator res_b0 is absorbed into DSP res_b0.
+DSP Report: Generating DSP res_b, operation Mode is: PCIN+A:B+(C:0x1).
+DSP Report: operator res_b is absorbed into DSP res_b.
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 3142.930 ; gain = 1426.406 ; free physical = 901 ; free virtual = 41328
+---------------------------------------------------------------------------------
+ Sort Area is  res_b3_5 : 0 0 : 1052 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 1 : 1137 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 2 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 3 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 4 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 5 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 6 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 7 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 8 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_b3_5 : 0 9 : 1141 11317 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 0 : 1052 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 1 : 1137 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 2 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 3 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 4 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 5 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 6 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 7 : 1141 9144 : Used 1 time 0
+ Sort Area is  res_a2_0 : 0 8 : 109 9144 : Used 1 time 0
+ Sort Area is  res_a3_6 : 0 0 : 1052 2381 : Used 1 time 0
+ Sort Area is  res_a3_6 : 0 1 : 1137 2381 : Used 1 time 0
+ Sort Area is  res_a3_6 : 0 2 : 83 2381 : Used 1 time 0
+ Sort Area is  res_a3_6 : 0 3 : 109 2381 : Used 1 time 0
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+DSP: Preliminary Mapping Report (see note below. The ' indicates corresponding REG is set)
++------------+------------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping      | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+------------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|weld_cert   | A*B              | 12     | 12     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B+(C:0x1) | 30     | 18     | 1      | -      | -1     | 0    | 0    | 0    | -    | -     | 0    | 0    | 
+|weld_cert   | A*B              | 12     | 12     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | A*B              | 12     | 12     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B         | 12     | 12     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B         | 10     | 18     | -      | -      | -1     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B+(C:0x1) | 30     | 18     | 1      | -      | -1     | 0    | 0    | 0    | -    | -     | 0    | 0    | 
++------------+------------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+Note: The table above is a preliminary report that shows the DSPs inferred at the current stage of the synthesis flow. Some DSP may be reimplemented as non DSP primitives later in the synthesis flow. Multiple instantiated DSPs are reported only once.
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 3142.930 ; gain = 1426.406 ; free physical = 897 ; free virtual = 41324
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 3142.930 ; gain = 1426.406 ; free physical = 893 ; free virtual = 41320
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3201.742 ; gain = 1485.219 ; free physical = 872 ; free virtual = 41301
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3201.742 ; gain = 1485.219 ; free physical = 872 ; free virtual = 41301
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3201.742 ; gain = 1485.219 ; free physical = 874 ; free virtual = 41303
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+DSP Final Report (the ' indicates corresponding REG is set)
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|Module Name | DSP Mapping | A Size | B Size | C Size | D Size | P Size | AREG | BREG | CREG | DREG | ADREG | MREG | PREG | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+|weld_cert   | A*B         | 30     | 18     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B+C  | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | A*B         | 30     | 18     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 0      | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | A*B         | 30     | 18     | -      | -      | 24     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A*B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B    | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
+|weld_cert   | PCIN+A:B+C  | 30     | 18     | -      | -      | 28     | 0    | 0    | -    | -    | -     | 0    | 0    | 
++------------+-------------+--------+--------+--------+--------+--------+------+------+------+------+-------+------+------+
+
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+--------+------+
+|      |Cell    |Count |
++------+--------+------+
+|1     |CARRY8  |     4|
+|2     |DSP48E2 |    23|
+|3     |LUT1    |     2|
+|4     |LUT2    |     3|
+|5     |LUT3    |     8|
+|6     |LUT4    |    10|
++------+--------+------+
+
+Report Instance Areas: 
++------+---------+-------+------+
+|      |Instance |Module |Cells |
++------+---------+-------+------+
+|1     |top      |       |    50|
++------+---------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3201.742 ; gain = 1485.219 ; free physical = 884 ; free virtual = 41313
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3201.742 ; gain = 1485.219 ; free physical = 895 ; free virtual = 41324
+Synthesis Optimization Complete : Time (s): cpu = 00:00:15 ; elapsed = 00:00:15 . Memory (MB): peak = 3204.711 ; gain = 1485.219 ; free physical = 895 ; free virtual = 41324
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3226.586 ; gain = 0.000 ; free physical = 1032 ; free virtual = 41461
+INFO: [Netlist 29-17] Analyzing 27 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3307.148 ; gain = 0.000 ; free physical = 960 ; free virtual = 41391
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 23 instances were transformed.
+  DSP48E2 => DSP48E2 (DSP_ALU, DSP_A_B_DATA, DSP_C_DATA, DSP_MULTIPLIER, DSP_M_DATA, DSP_OUTPUT, DSP_PREADD, DSP_PREADD_DATA): 23 instances
+
+Synth Design complete | Checksum: 1dece4cd
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+16 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:19 ; elapsed = 00:00:18 . Memory (MB): peak = 3310.117 ; gain = 1593.594 ; free physical = 970 ; free virtual = 41400
+INFO: [Common 17-2834] synth_design peak Physical Memory [PSS] (MB): overall = 2701.047; main = 2701.047; forked = 338.323
+INFO: [Common 17-2834] synth_design peak Virtual Memory [VSS] (MB): overall = 4181.242; main = 3310.121; forked = 1038.309
+STACK_CLOCK combinational: set_max_delay 20.0ns input->output (NO clock exists)
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAM* || REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAMB18* || REF_NAME =~ RAMB36*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME == MUXF7 || REF_NAME == MUXF8}'.
+STACK_RESULT top=weld_cert W=8 NPAIR=6 NTAP=84 LUT=23 RAMCELL=0 SRL=0 FF=0 DSP=23 BRAM=0 CARRY=4 MUX=0
+STACK_CROSSCHECK get_cells_DSP=23 report_utilization_DSPs=23  get_cells_BRAM=0 report_utilization_BRAM=0
+STACK_UTIL LUT=0.02% of 117120   FF=0.00% of 234240
+STACK_FFGATE combinational top: FF projection NOT APPLICABLE (expected FF=0, actual=0)
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+get_timing_paths: Time (s): cpu = 00:00:13 ; elapsed = 00:00:11 . Memory (MB): peak = 4355.137 ; gain = 540.086 ; free physical = 543 ; free virtual = 40588
+STACK_TIME top=weld_cert WNS=7.303 WHS= LL=31 DATADELAY=12.697
+STACK_COMBDELAY input-to-output = 12.697 ns (slack 7.303 at a 20.0 ns budget)
+STACK_GATE_FAIL
+  ⛔ DSP=23 -- the architecture claims 0 DSP
+SYNTH GATES FAILED -- 1 gate(s). DO NOT CARRY THESE NUMBERS FORWARD.
+    while executing
+"error "SYNTH GATES FAILED -- [llength $fails] gate(s). DO NOT CARRY THESE NUMBERS FORWARD.""
+    invoked from within
+"if {[llength $fails] > 0} {
+  puts "STACK_GATE_FAIL"
+  foreach f $fails { puts "  ⛔ $f" }
+  error "SYNTH GATES FAILED -- [llength $fails] gate(s). D..."
+    (file "/home/huckleberry/Desktop/icosian-216-machine/arch/synth_stack.tcl" line 125)
+INFO: [Common 17-206] Exiting Vivado at Sat Nov  7 19:55:19 2026...

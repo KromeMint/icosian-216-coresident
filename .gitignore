@@ -6,7 +6,11 @@ __pycache__/
 *.pyc
 .Xil/
 *.jou
-*.log
+# ⛔ NOT a blanket *.log: that rule silently refused to stage the M18 synth reports,
+#   which ARE the evidence. Name the droppings instead.
+vivado*.log
+vivado_*.str
+hs_err_*.log
 
 # Vivado simulator droppings. ⛔ These appear in the REPO ROOT if xvlog/xelab is run from
 # here instead of a scratch dir -- arch/sim/run_sim.sh cds into /dev/shm for exactly that
@@ -18,5 +22,9 @@ xvlog.pb
 xsim.log
 xvlog.log
 xelab.log
-webtalk*.log
+webtalk# ⛔ NOT a blanket *.log: that rule silently refused to stage the M18 synth reports,
+#   which ARE the evidence. Name the droppings instead.
+vivado*.log
+vivado_*.str
+hs_err_*.log
 *.jou

@@ -1,0 +1,329 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 14-aug-2027.
+
+****** Vivado v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:01:26 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Nov  7 20:40:44 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source /home/huckleberry/Desktop/icosian-216-machine/arch/synth_stack.tcl -notrace
+STACK: top=manip_stack W=8 NPAIR=6 NTAP=84 period=10.0 part=xck26-sfvc784-2LV-c
+STACK_SRLOPT -no_srlextract
+Command: synth_design -top manip_stack -part xck26-sfvc784-2LV-c -mode out_of_context -generic W=8 -generic NPAIR=6 -generic NTAP=84 -flatten_hierarchy none -no_srlextract
+INFO: [Vivado_Tcl 97-130] Option flatten_hierarchy used for synth_design is: none
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 7 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 1291570
+---------------------------------------------------------------------------------
+Starting Synthesize : Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 2214.445 ; gain = 494.922 ; free physical = 1678 ; free virtual = 41461
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'manip_stack' [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:25]
+	Parameter W bound to: 32'sb00000000000000000000000000001000 
+	Parameter NTAP bound to: 32'sb00000000000000000000000001010100 
+	Parameter NPAIR bound to: 32'sb00000000000000000000000000000110 
+INFO: [Synth 8-6155] done synthesizing module 'manip_stack' (0#1) [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:25]
+WARNING: [Synth 8-11357] Potential Runtime issue for 3D-RAM or RAM from Record/Structs for RAM  chain_reg with 16128 registers
+WARNING: [Synth 8-11357] Potential Runtime issue for 3D-RAM or RAM from Record/Structs for RAM  live_reg with 16128 registers
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][1] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][2] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][3] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][4] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][5] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][6] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][7] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][8] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][9] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][10] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][11] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][12] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][13] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][14] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][15] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][16] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][17] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][18] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][19] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][20] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][21] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][22] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][23] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][24] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][25] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][26] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][27] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][28] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][29] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][30] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][31] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][32] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][33] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][34] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][35] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][36] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][37] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][38] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][39] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][40] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][41] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][42] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][43] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][44] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][45] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][46] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][47] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][48] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][49] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][50] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][51] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][52] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][53] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][54] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][55] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][56] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][57] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][58] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][59] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][60] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][61] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][62] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][63] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][64] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][65] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][66] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][67] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][68] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][69] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][70] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][71] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][72] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][73] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][74] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][75] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][76] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][77] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][78] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][79] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][80] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][81] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][82] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][83] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][84] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][85] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][86] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][87] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][88] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][89] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][90] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][91] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][92] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][93] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][94] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][95] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][96] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][97] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][98] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][99] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+WARNING: [Synth 8-6014] Unused sequential element pair[2].chain_reg[2][100] was removed.  [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:148]
+INFO: [Common 17-14] Message 'Synth 8-6014' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+WARNING: [Synth 8-3936] Found unconnected internal register 'push_q_reg' and it is trimmed from '6' to '5' bits. [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/manip_stack.sv:178]
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[5] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[4] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[2] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[5] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[4] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[3] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[2] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[1] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[0] driven by constant 1
+---------------------------------------------------------------------------------
+Finished Synthesize : Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 2657.383 ; gain = 937.859 ; free physical = 1210 ; free virtual = 40999
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 2657.383 ; gain = 937.859 ; free physical = 1204 ; free virtual = 40992
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xck26-sfvc784-2LV-c
+INFO: [Synth 8-6742] Reading net delay rules and data
+INFO: [Device 21-403] Loading part xck26-sfvc784-2LV-c
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 2657.383 ; gain = 937.859 ; free physical = 1204 ; free virtual = 40991
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:24 ; elapsed = 00:00:21 . Memory (MB): peak = 3185.781 ; gain = 1466.258 ; free physical = 773 ; free virtual = 40563
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input   11 Bit       Adders := 1     
+	   2 Input    8 Bit       Adders := 756   
++---Registers : 
+	               84 Bit    Registers := 1     
+	               11 Bit    Registers := 1     
+	                8 Bit    Registers := 2435  
+	                5 Bit    Registers := 1     
++---Muxes : 
+	   2 Input    8 Bit        Muxes := 756   
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1248 (col length:96)
+BRAMs: 288 (col length: RAMB18 96 RAMB36 48)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[5] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[4] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_ok[2] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[5] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[4] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[3] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[2] driven by constant 0
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[1] driven by constant 1
+WARNING: [Synth 8-3917] design manip_stack has port pair_used[0] driven by constant 1
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:47 ; elapsed = 00:00:45 . Memory (MB): peak = 3237.188 ; gain = 1517.664 ; free physical = 880 ; free virtual = 40675
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+ROM: Preliminary Mapping Report
++------------+------------+---------------+----------------+
+|Module Name | RTL Object | Depth x Width | Implemented As | 
++------------+------------+---------------+----------------+
+|manip_stack | FOCUS      | 32x1          | LUT            | 
+|manip_stack | FOCUS      | 32x1          | LUT            | 
++------------+------------+---------------+----------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:48 ; elapsed = 00:00:45 . Memory (MB): peak = 3244.125 ; gain = 1524.602 ; free physical = 879 ; free virtual = 40673
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:53 ; elapsed = 00:00:51 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 840 ; free virtual = 40636
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:57 ; elapsed = 00:00:54 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 830 ; free virtual = 40625
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:57 ; elapsed = 00:00:55 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 833 ; free virtual = 40628
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:58 ; elapsed = 00:00:55 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 843 ; free virtual = 40638
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-------+------+
+|      |Cell   |Count |
++------+-------+------+
+|1     |CARRY8 |    22|
+|2     |LUT1   |    16|
+|3     |LUT2   |    77|
+|4     |LUT3   |  1579|
+|5     |LUT4   |  3072|
+|6     |LUT5   |  6834|
+|7     |LUT6   |  1959|
+|8     |FDRE   | 19579|
++------+-------+------+
+
+Report Instance Areas: 
++------+---------+-------+------+
+|      |Instance |Module |Cells |
++------+---------+-------+------+
+|1     |top      |       | 33138|
++------+---------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:58 ; elapsed = 00:00:55 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 843 ; free virtual = 40638
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 1618 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:58 ; elapsed = 00:00:55 . Memory (MB): peak = 3294.156 ; gain = 1574.633 ; free physical = 843 ; free virtual = 40638
+Synthesis Optimization Complete : Time (s): cpu = 00:00:58 ; elapsed = 00:00:55 . Memory (MB): peak = 3294.164 ; gain = 1574.633 ; free physical = 843 ; free virtual = 40638
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00.22 ; elapsed = 00:00:00.21 . Memory (MB): peak = 3321.906 ; gain = 0.000 ; free physical = 990 ; free virtual = 40786
+INFO: [Netlist 29-17] Analyzing 22 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'manip_stack' is not ideal for floorplanning, since the cellview 'manip_stack' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 3450.395 ; gain = 0.000 ; free physical = 915 ; free virtual = 40711
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete | Checksum: a60eff61
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+17 Infos, 122 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:01:06 ; elapsed = 00:01:01 . Memory (MB): peak = 3450.430 ; gain = 1730.906 ; free physical = 915 ; free virtual = 40711
+INFO: [Common 17-2834] synth_design peak Physical Memory [PSS] (MB): overall = 2857.812; main = 2807.893; forked = 338.444
+INFO: [Common 17-2834] synth_design peak Virtual Memory [VSS] (MB): overall = 4332.469; main = 3450.398; forked = 1038.309
+STACK_CLOCK sequential: created clk at 10.0ns
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAM* || REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME == DSP48E2 || REF_NAME == DSP58 || REF_NAME == DSP48E1}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAMB18* || REF_NAME =~ RAMB36*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME == MUXF7 || REF_NAME == MUXF8}'.
+STACK_RESULT top=manip_stack W=8 NPAIR=6 NTAP=84 LUT=13537 RAMCELL=0 SRL=0 FF=19579 DSP=0 BRAM=0 CARRY=22 MUX=0
+STACK_CROSSCHECK get_cells_DSP=0 report_utilization_DSPs=0  get_cells_BRAM=0 report_utilization_BRAM=0
+STACK_UTIL LUT=11.56% of 117120   FF=8.36% of 234240
+STACK_FFGATE semantic_live=8736 semantic_chain=10744 misc=99 expected=19579 actual=19579 ratio=1.0000
+STACK_FFGATE_OK ratio=1.0
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+get_timing_paths: Time (s): cpu = 00:00:19 ; elapsed = 00:00:13 . Memory (MB): peak = 4544.984 ; gain = 579.555 ; free physical = 875 ; free virtual = 40571
+STACK_TIME top=manip_stack WNS=6.653 WHS=0.109 LL=11 DATADELAY=3.344
+STACK_FMAX achievable=298.775 MHz at period 10.000
+STACK_GATES_PASS top=manip_stack
+STACK_DONE top=manip_stack W=8 NPAIR=6 NTAP=84
+INFO: [Common 17-206] Exiting Vivado at Sat Nov  7 20:42:20 2026...

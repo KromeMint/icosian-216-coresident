@@ -1,0 +1,189 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 14-aug-2027.
+
+****** Vivado v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:01:26 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Nov  7 20:35:56 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source /home/huckleberry/Desktop/icosian-216-machine/arch/synth_stack.tcl -notrace
+STACK: top=weld_diff W=8 NPAIR=6 NTAP=84 period=20.0 part=xck26-sfvc784-2LV-c
+Command: synth_design -top weld_diff -part xck26-sfvc784-2LV-c -mode out_of_context -flatten_hierarchy none
+INFO: [Vivado_Tcl 97-130] Option flatten_hierarchy used for synth_design is: none
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xck26'
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 7 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 1290813
+---------------------------------------------------------------------------------
+Starting Synthesize : Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 2214.145 ; gain = 493.617 ; free physical = 1094 ; free virtual = 41642
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'weld_diff' [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/weld_diff.sv:24]
+INFO: [Synth 8-6155] done synthesizing module 'weld_diff' (0#1) [/home/huckleberry/Desktop/icosian-216-machine/arch/rtl/weld_diff.sv:24]
+---------------------------------------------------------------------------------
+Finished Synthesize : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2300.082 ; gain = 579.555 ; free physical = 979 ; free virtual = 41528
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2317.895 ; gain = 597.367 ; free physical = 978 ; free virtual = 41527
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xck26-sfvc784-2LV-c
+INFO: [Synth 8-6742] Reading net delay rules and data
+INFO: [Device 21-403] Loading part xck26-sfvc784-2LV-c
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2326.801 ; gain = 606.273 ; free physical = 976 ; free virtual = 41525
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2326.801 ; gain = 606.273 ; free physical = 973 ; free virtual = 41523
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Muxes : 
+	   4 Input    3 Bit        Muxes := 1     
+	   4 Input    1 Bit        Muxes := 1     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1248 (col length:96)
+BRAMs: 288 (col length: RAMB18 96 RAMB36 48)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-3917] design weld_diff has port lit_a[3] driven by constant 0
+WARNING: [Synth 8-3917] design weld_diff has port lit_a[2] driven by constant 0
+WARNING: [Synth 8-3917] design weld_diff has port lit_a[0] driven by constant 0
+WARNING: [Synth 8-3917] design weld_diff has port lit_b[0] driven by constant 0
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 3139.605 ; gain = 1419.078 ; free physical = 716 ; free virtual = 41234
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 3139.605 ; gain = 1419.078 ; free physical = 716 ; free virtual = 41234
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 3139.605 ; gain = 1419.078 ; free physical = 716 ; free virtual = 41234
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3199.418 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3199.418 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3199.418 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-----+------+
+|      |Cell |Count |
++------+-----+------+
+|1     |LUT1 |     1|
+|2     |LUT2 |    17|
+|3     |LUT4 |     1|
+|4     |LUT6 |    36|
++------+-----+------+
+
+Report Instance Areas: 
++------+---------+-------+------+
+|      |Instance |Module |Cells |
++------+---------+-------+------+
+|1     |top      |       |    55|
++------+---------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3199.418 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 4 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3199.418 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+Synthesis Optimization Complete : Time (s): cpu = 00:00:15 ; elapsed = 00:00:16 . Memory (MB): peak = 3202.387 ; gain = 1478.891 ; free physical = 740 ; free virtual = 41259
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3214.293 ; gain = 0.000 ; free physical = 715 ; free virtual = 41235
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3299.824 ; gain = 0.000 ; free physical = 848 ; free virtual = 41367
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete | Checksum: 5df5df45
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+14 Infos, 4 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:20 ; elapsed = 00:00:18 . Memory (MB): peak = 3302.793 ; gain = 1582.266 ; free physical = 847 ; free virtual = 41367
+INFO: [Common 17-2834] synth_design peak Physical Memory [PSS] (MB): overall = 2693.496; main = 2693.496; forked = 338.348
+INFO: [Common 17-2834] synth_design peak Virtual Memory [VSS] (MB): overall = 4064.918; main = 3302.797; forked = 1038.309
+STACK_CLOCK combinational: set_max_delay 20.0ns input->output (NO clock exists)
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAM* || REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ SRL*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME == DSP48E2 || REF_NAME == DSP58 || REF_NAME == DSP48E1}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ RAMB18* || REF_NAME =~ RAMB36*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ CARRY*}'.
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME == MUXF7 || REF_NAME == MUXF8}'.
+STACK_RESULT top=weld_diff W=8 NPAIR=6 NTAP=84 LUT=55 RAMCELL=0 SRL=0 FF=0 DSP=0 BRAM=0 CARRY=0 MUX=0
+STACK_CROSSCHECK get_cells_DSP=0 report_utilization_DSPs=0  get_cells_BRAM=0 report_utilization_BRAM=0
+STACK_UTIL LUT=0.05% of 117120   FF=0.00% of 234240
+STACK_FFGATE combinational top: FF projection NOT APPLICABLE (expected FF=0, actual=0)
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD* && NAME =~ *chain_reg*}'.
+STACK_FFCENSUS chain = 0
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD* && NAME =~ *live_reg*}'.
+STACK_FFCENSUS live = 0
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD* && NAME =~ *seen_q_reg*}'.
+STACK_FFCENSUS seen_q = 0
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD* && NAME =~ *push_q_reg*}'.
+STACK_FFCENSUS push_q = 0
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD* && NAME =~ *t_reg*}'.
+STACK_FFCENSUS t = 0
+WARNING: [Vivado 12-180] No cells matched 'get_cells -hier -filter {REF_NAME =~ FD*}'.
+STACK_FFCENSUS total_FD = 0
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+get_timing_paths: Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 4354.844 ; gain = 532.086 ; free physical = 544 ; free virtual = 40951
+STACK_TIME top=weld_diff WNS=18.931 WHS= LL=4 DATADELAY=1.069
+STACK_COMBDELAY input-to-output = 1.069 ns (slack 18.931 at a 20.0 ns budget)
+STACK_GATES_PASS top=weld_diff
+STACK_DONE top=weld_diff W=8 NPAIR=6 NTAP=84
+INFO: [Common 17-206] Exiting Vivado at Sat Nov  7 20:36:39 2026...
