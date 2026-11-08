@@ -1,0 +1,27 @@
+==================================================================================================
+THE FIXED POINTS ARE TRIVIAL -- stated before anything else
+==================================================================================================
+  12 fixed points, depths [1] -- all depth 1
+  and depth 1 => exponent (1 - 1) = 0 => G is the IDENTITY on them BY CONSTRUCTION.
+  are the fixed points EXACTLY the depth-1 nodes? True
+  ⇒ NOT A FINDING. The only finding is the one long cycle.
+
+==================================================================================================
+IS THE 15-CYCLE THE FOLD?
+==================================================================================================
+  one cycle of length 15; depths {2: 3, 3: 9, 4: 3}
+  G restricted to the cycle == C^m for a SINGLE m?   m in []  -> NO
+  exponents G actually applies on the cycle: {27: 3, 28: 9, 29: 3}
+  ⇒ MULTIPLE exponents -- G is NOT a power of C here
+
+  POSITIVE CONTROL on the fold itself: C^15(n) == antipode(n) for all 120?  True
+  G^15 returns the cycle to itself: True
+  G^15 == identity on the eventual image?  True
+  G^15 == the ANTIPODE on any node of the cycle?  False
+  does the cycle SET equal a C-orbit or a union of them?
+    overlap with the four C-orbits: [0, 0, 0, 15]  (a C-orbit has 30 nodes)
+    cycle is contained in one C-orbit? True
+
+⇒⇒ VERDICT: THE 15 IS NOT THE FOLD. G applies MULTIPLE DIFFERENT EXPONENTS on the cycle, so it is not a power of C there, and G^15 is the IDENTITY on the eventual image rather than the antipode. The order 15 is a property of how the depth offsets COMPOSE, not an appearance of C^15 = -I.
+⛔ Either way the pair as built does not iterate G. These are numbers about a dynamics the
+  design deliberately does not run, and they are the quantitative reason it must not.

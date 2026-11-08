@@ -1,0 +1,30 @@
+==================================================================================================
+0. CONTROL: the READ has period 30, trivially. Confirm it.
+==================================================================================================
+  R_(t+30) == R_t for all t in 0..29 : True
+  minimal period of the READ          : 30
+  ⇒ as argued: the offset is constant per node, so the read inherits ord(C)=30.
+    MY M20 NOTE WAS WRONG TO CALL THIS OPEN. Striking it.
+
+==================================================================================================
+1. THE STEP G(n) = C^(1-depth(n))(n) -- iterate it, does it close?
+==================================================================================================
+  G is injective?            False   (distinct images 88 of 120)
+  |image of G^k| for k=1..20 : [88, 68, 60, 56, 52, 49, 46, 43, 40, 38, 36, 34, 32, 30, 28, 27, 27, 27, 27, 27]
+  stabilises at              : 27  (first reached at k=16)
+  EVENTUAL IMAGE size        : 27 of 120  = 22.5%
+  G restricted to the eventual image is a BIJECTION : True
+  cycle lengths on the eventual image : {1: 12, 15: 1}
+  ⇒ THE CAUSAL HOLONOMY ORDER = lcm = 15
+     (the synchronous arm's order is 30; ratio 0.5)
+
+  depth profile of the EVENTUAL IMAGE : {1: 12, 2: 3, 3: 9, 4: 3}
+  depth profile of the WHOLE carrier  : {0: 1, 1: 12, 2: 32, 3: 42, 4: 32, 5: 1}
+  nodes OUTSIDE the eventual image    : 93
+  their depths                        : {0: 1, 2: 29, 3: 33, 4: 29, 5: 1}
+
+⇒ READ THIS CAREFULLY AND DO NOT OVERSTATE IT: the eventual image is where a causal STEP
+  settles if it were iterated as a dynamics. The pair as BUILT does not iterate G -- it is a
+  read-only comparison at the shared global t, which is why the 32 collisions are harmless
+  there. These numbers describe what the field WOULD be if it ever drove the carrier, and are
+  the quantitative reason it must not.

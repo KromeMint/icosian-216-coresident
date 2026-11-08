@@ -199,11 +199,84 @@ extensibility     NPAIR=5 GATED (correct) · 7 and 8 elaborate, NP verified to m
 ## 6. ⛔ NOT CLAIMED
 
 * **No place-and-route, no bitstream, no silicon, no power** for the causal pair. OOC synth only.
-* The **causal field's own holonomy closure is NOT MEASURED.** The synchronous arm closes at 30;
-  with per-node offsets the return condition is not obviously 30, and if it closes at a different
-  order that is a new conserved quantity rather than a bug. **Open, and the next thing to measure.**
+* ⛔ **THIS BULLET WAS WRONG AND IS CORRECTED BELOW IN §7.** It read: *"the causal field's own
+  holonomy closure is NOT MEASURED. The synchronous arm closes at 30; with per-node offsets the
+  return condition is not obviously 30."* **Half of that I should have resolved by thinking, not
+  by listing it as open.** See §7, added `080845Z`.
 * The **+41 FF** is unexplained.
 * The seed is currently the **identity**. An arbitrary seed is measured to be one group multiply
   away (120/120) but **that multiply is not instantiated.**
 * The 32-collision figure is for the **120-node carrier**. The stack is per-orbit at `NTAP=84` on
   4,320 nodes; the causal field's behaviour at that granularity is **NOT MEASURED.**
+
+
+---
+
+# 7. HOLONOMY CLOSURE — MEASURED `080845Z`, AND §6's BULLET WAS HALF WRONG
+
+`arch/causal_holonomy.py`, `arch/causal_fold_test.py`. Raw in `reports/v04/`.
+
+## 7.1 ⛔ THE READ'S PERIOD IS 30, TRIVIALLY. I SHOULD NOT HAVE CALLED IT OPEN.
+
+The offset is **constant per node**, so `R_t(n) = C^((t−depth(n)) mod 30)(n)` satisfies
+`R_(t+30) ≡ R_t` identically. Measured minimal period: **30**. It inherits `ord(C)` and there was
+never anything to discover. **Listing it as "the next thing to measure" was padding an
+open-questions list with something an argument settles** — the opposite failure from asserting
+without measuring, and worth naming as its own kind.
+
+## 7.2 THE STEP IS THE REAL STRUCTURE
+
+`G(n) = C^(1−depth(n))(n)` — "advance one global tick in the causal frame". G is **not**
+injective (88 distinct images of 120), so iterating it shrinks the image:
+
+```
+|image of G^k|, k=1..20 : 88 68 60 56 52 49 46 43 40 38 36 34 32 30 28 27 27 27 27 27
+EVENTUAL IMAGE          : 27 of 120 = 22.5%, first reached at k=16
+G on the eventual image : a BIJECTION, cycle type {1: 12, 15: 1}, order 15
+```
+
+⛔ **The 12 fixed points are TRIVIAL BY CONSTRUCTION and are not a finding.** They are exactly
+the depth-1 nodes, and depth 1 gives exponent `1−1 = 0`, the identity. Verified: the fixed-point
+set **equals** the depth-1 set. Only the single 15-cycle is a result.
+
+## 7.3 ⛔⛔ THE 15 IS **NOT** THE FOLD — tested because `ord(C)=30` and `C¹⁵ = −I`
+
+My own ruling on a structurally identical case applies: *"coincidence until measured, and it is
+NOT measured. Do not build on it."* So it was measured.
+
+```
+G on the cycle == C^m for a single m?      NO   (m in {} -- no such m)
+exponents G actually applies there         {27: 3, 28: 9, 29: 3}   -- THREE different ones
+POSITIVE CONTROL: C^15(n) == antipode(n)   TRUE on all 120   <- the test was live
+G^15 on the eventual image                 the IDENTITY, not the antipode
+G^15 == antipode anywhere on the cycle?    NO
+```
+
+⇒ **The order 15 is a property of how the depth offsets COMPOSE. It is not an appearance of
+`C¹⁵ = −I`.** The fold control firing is what makes that a conclusion rather than a shrug.
+
+## 7.4 ⚑ WHAT DID SURVIVE: THE CYCLE IS HALF OF ONE C-ORBIT
+
+```
+overlap of the 15-cycle with the four C-orbits : [0, 0, 0, 15]
+contained in a single C-orbit                  : YES  -- 15 of its 30 nodes, exactly half
+cycle depths                                   : {2: 3, 3: 9, 4: 3}
+eventual-image depths                          : {1: 12, 2: 3, 3: 9, 4: 3}
+nodes outside it (93)                          : {0: 1, 2: 29, 3: 33, 4: 29, 5: 1}
+```
+
+The causal step's eventual image sits **inside one C-orbit and takes exactly half of it** — and
+that orbit is the one measured earlier to span depths 2..4 only. **That is a real measurement
+and it is the one thing here worth following.**
+
+## 7.5 ⛔ AND WHAT NONE OF §7 LICENSES
+
+**The pair as built does not iterate G.** It is a read-only comparison at the shared global `t`,
+which is exactly why the 32 collisions are harmless in it. Every number in §7 describes a
+dynamics **the design deliberately does not run**, and they are the quantitative reason it must
+not. Do not quote §7 as a property of the causal pair; it is a property of a hypothetical in
+which the pair drove the carrier.
+
+**Still open after §7:** the behaviour at `NTAP=84` on 4,320 nodes (§6), the uninstantiated
+group multiply for an arbitrary seed (§6), the unexplained **+41 FF** (§2), and whether the
+half-orbit containment in §7.4 generalises.
