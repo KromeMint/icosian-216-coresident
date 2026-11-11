@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """check_dump.py -- compare a silicon dump against P^N(seed), where P is PARSED FROM THE RTL.
 
-    python3 analysis/check_dump.py <dump.txt> [--ticks N]
+    python3 analysis/check_dump.py <dump.txt> [--ticks N] [--cell cell6_inj.sv|cell6_fwd_inj.sv]
+
+    Historical captures default to cell6_inj.sv. Pass --cell cell6_fwd_inj.sv for M16.
+    --require-rtl-sha256 can pin the exact source bytes in a recorded verification.
 
 ⛔ THE ORACLE IS `perm_from_rtl.py`, NOT `seams4_h6.json`. M09 cost a bitstream to learn that a
    model not parsed from the artifact under test is a second opinion, not an oracle.
@@ -14,10 +17,12 @@
 ⚑ Handles a STRIDED dump (STRIDE>1 in hw_console.tcl). A strided dump is a SUBSAMPLE and is
    labelled as such -- it is never a 25,920/25,920 result.
 """
-import sys, os, argparse
+import sys, os, argparse, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from perm_from_rtl import build
+from perm_from_rtl import build, RTL
+
+CELL_CHOICES = ("cell6_inj.sv", "cell6_fwd_inj.sv")
 
 NB, NSLOT = 7, 120
 
@@ -47,7 +52,7 @@ def read_dump(path):
     return d, ticks
 
 
-def expected(nticks, inj=None):
+def expected(nticks, inj=None, cell="cell6_inj.sv"):
     """state_N[x] = seed[P^N(x)] -- P is the PULL map ns[dest] = sq[src].
 
     With injection (inj = (global_node, value)) the hardware contract is ONE post-tick override
@@ -63,7 +68,7 @@ def expected(nticks, inj=None):
     ⛔ This is the contract Jip caught the old console violating: holding inj_en high across the
        whole run smears inj_val along the orbit while the oracle predicts ONE node.
     """
-    P = build()
+    P = build(cell=cell)
     if any(v is None for v in P):
         raise SystemExit("⛔ the RTL oracle has undriven nodes -- fix that before comparing")
     if inj is None:
@@ -87,8 +92,8 @@ def expected(nticks, inj=None):
     return out
 
 
-def orbit_len(node):
-    P = build()
+def orbit_len(node, cell="cell6_inj.sv"):
+    P = build(cell=cell)
     F = [0] * len(P)
     for d, s in enumerate(P):
         F[s] = d
@@ -107,6 +112,11 @@ def score(dump, exp):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dump")
+    ap.add_argument("--cell", choices=CELL_CHOICES, default="cell6_inj.sv",
+                    help="RTL source being verified; historical default is cell6_inj.sv. "
+                         "M16 forward capture requires --cell cell6_fwd_inj.sv")
+    ap.add_argument("--require-rtl-sha256", metavar="HEX",
+                    help="refuse to compare unless the selected cell file has this exact SHA-256")
     ap.add_argument("--ticks", type=int, default=None,
                     help="override; default is the TICKS_DONE the hardware reported")
     ap.add_argument("--inject", nargs=4, type=int, metavar=("BLK", "PLATE", "SLOT", "VAL"),
@@ -115,6 +125,13 @@ def main():
                          "so the global plate is blk*36 + blk*6 + PLATE.")
     a = ap.parse_args()
 
+    cell_path = os.path.join(RTL, a.cell)
+    with open(cell_path, "rb") as fh:
+        cell_sha256 = hashlib.sha256(fh.read()).hexdigest()
+    if a.require_rtl_sha256 and cell_sha256.lower() != a.require_rtl_sha256.lower():
+        raise SystemExit("⛔ RTL SHA-256 MISMATCH: selected " + a.cell + " has " + cell_sha256
+                         + "; required " + a.require_rtl_sha256)
+
     dump, hw_ticks = read_dump(a.dump)
     n = a.ticks if a.ticks is not None else hw_ticks
     if n is None:
@@ -122,6 +139,8 @@ def main():
     src = "hardware TICKS_DONE" if a.ticks is None else "--ticks override"
     full = 216 * NSLOT
     print(f"dump  : {a.dump}")
+    print(f"oracle: {a.cell}  (RTL-parsed, last-write-wins)")
+    print(f"sha256: {cell_sha256}  (selected RTL source bytes)")
     print(f"nodes : {len(dump)} of {full}" + ("   ⚠ SUBSAMPLE (strided)" if len(dump) < full else "   FULL"))
     print(f"ticks : {n}  (from {src})")
 
@@ -130,7 +149,7 @@ def main():
         blk, plate, slot, val = a.inject
         gp = blk * 36 + blk * 6 + plate          # INJ_CELL(b) == b: the diagonal
         node = gp * NSLOT + slot
-        ol = orbit_len(node)
+        ol = orbit_len(node, cell=a.cell)
         print(f"inject: blk {blk} -> cell {blk}, plate {plate} => global plate {gp}, slot {slot}")
         print(f"        global node {node}, value {val}, orbit length {ol}"
               + ("" if ol == 180 else f"   ⚠ NOT a 180-cycle site"))
@@ -138,7 +157,7 @@ def main():
             print(f"  ⛔ DEGENERATE: P^{n} fixes every {ol}-cycle node. This test proves nothing.")
         inj = (node, val)
 
-    exp = expected(n, inj)
+    exp = expected(n, inj, cell=a.cell)
     hit, tot = score(dump, exp)
 
     # ⛔ POSITIVE CONTROL -- corrupt one node and require the score to drop.
@@ -170,7 +189,7 @@ def main():
         raise SystemExit("\n⛔⛔ THE POSITIVE CONTROL DID NOT FIRE. The comparison is not testing\n"
                          "    anything -- do NOT report the percentage above. Fix the comparator.")
     if hit == tot:
-        print(f"\n⚑ MATCH: all {tot} sampled nodes equal P^{n}(seed) from the RTL-parsed oracle.")
+        print(f"\n⚑ MATCH: all {tot} sampled nodes equal P^{n}(seed) from {a.cell} (sha256 {cell_sha256}).")
         return 0
     bad = [(k, dump[k], exp.get(k)) for k in dump if exp.get(k) != dump[k]]
     print(f"\n⛔ MISMATCH on {len(bad)} nodes ({100.0*len(bad)/tot:.3f}%). First 10:")
